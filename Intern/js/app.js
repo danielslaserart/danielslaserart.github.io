@@ -1,7 +1,7 @@
-import { initializeAuth, state } from "./storage.js?v=7.2";
+import { initializeAuth, state, graphicsWorkshopOwner, save, flushCloudSave } from "./storage.js?v=7.2";
 import { num } from "./utils.js?v=7.2";
 import { updateHome, loadCalculatorData, startNewOrder } from "./ui.js?v=7.2";
-import { renderCalculator } from "./calculator.js?v=7.2";
+import { renderCalculator, updateTimerDisplay } from "./calculator.js?v=7.2";
 import { renderTools } from "./statistics.js?v=7.2";
 import { renderMaterialCategoryFilter, renderMaterials, updateMaterialModeButtons } from "./materials.js?v=7.2";
 import { renderProjects } from "./projects.js?v=7.2";
@@ -86,10 +86,71 @@ document.addEventListener("dla:edit-estimator-project",event=>{
   if(project)loadProjectIntoMotifEstimator(project);
 });
 
+const graphicsDialog = document.getElementById("graphicsWorkshopDialog");
+const graphicsFrame = document.getElementById("graphicsWorkshopFrame");
+let graphicsProjectId = "";
+let graphicsTransfer = null;
+
+function openGraphicsWorkshop(projectId = ""){
+  if (!graphicsWorkshopOwner() || graphicsDialog.open) return;
+  graphicsProjectId = projectId;
+  graphicsDialog.showModal();
+  graphicsFrame.src = "grafikwerkstatt.html?v=8.1";
+}
+
+document.getElementById("openGraphicsWorkshop").onclick = () => openGraphicsWorkshop();
+document.addEventListener("dla:open-graphics-workshop", event => openGraphicsWorkshop(event.detail?.projectId));
+graphicsDialog.addEventListener("cancel", event => event.preventDefault());
+graphicsDialog.addEventListener("close", () => { graphicsFrame.removeAttribute("src"); });
+document.addEventListener("dla:security-reset", () => graphicsDialog.close());
+
+window.dlaGraphicsWorkshopAccess = frame => {
+  const owner = graphicsWorkshopOwner();
+  if (!owner || !graphicsDialog.open || frame !== graphicsFrame.contentWindow) return null;
+  const authorized = () => graphicsWorkshopOwner() === owner && graphicsDialog.open && frame === graphicsFrame.contentWindow;
+  return {
+    owner,
+    projectId: graphicsProjectId,
+    close: () => { if (authorized()) graphicsDialog.close(); },
+    projects: () => authorized() ? getRealProjects().map(({ id, title }) => ({ id, title })) : [],
+    transfer: async (projectId, draftId, elapsed) => {
+      if (!authorized()) throw new Error("Bitte melde dich erneut im Kalkulator an.");
+      if (graphicsTransfer) throw new Error("Eine Zeitbuchung läuft bereits.");
+      if (!/^[a-f0-9-]{36}$/.test(draftId) || !Number.isSafeInteger(elapsed) || elapsed < 1) {
+        throw new Error("Ungültige Arbeitszeit.");
+      }
+      const projects = getRealProjects();
+      const project = projects.find(item => item.id === projectId);
+      if (!project) throw new Error("Das gewählte Projekt ist nicht mehr verfügbar.");
+      const booked = projects.reduce((total, item) => total + num(item.graphicsTimeBookings?.[draftId]), 0);
+      const delta = Math.max(0, elapsed - booked);
+      if (delta) {
+        project.graphicsTimeBookings = { ...project.graphicsTimeBookings,
+          [draftId]: num(project.graphicsTimeBookings?.[draftId]) + delta };
+        project.workSeconds = num(project.workSeconds) + delta;
+        const form = document.getElementById("calcForm");
+        if (form?.dataset.editingProjectId === projectId) {
+          state.timer.elapsed = num(state.timer.elapsed) + delta;
+          updateTimerDisplay();
+        }
+        save();
+        renderProjects();
+      }
+      try {
+        graphicsTransfer = flushCloudSave();
+        if (!await graphicsTransfer) throw new Error("Bitte melde dich erneut im Kalkulator an.");
+      } catch {
+        throw new Error("Die Cloud-Buchung konnte nicht bestätigt werden. Bitte erneut versuchen.");
+      } finally { graphicsTransfer = null; }
+      return delta;
+    }
+  };
+};
+
 export function initializeApp(){
   initializeAuth();
   if("serviceWorker" in navigator){
-    window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=8.0",{updateViaCache:"none"}).catch(()=>{}));
+    window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=8.1",{updateViaCache:"none"}).catch(()=>{}));
   }
 }
 

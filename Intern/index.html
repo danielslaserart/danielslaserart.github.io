@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090d14">
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
   <title>Daniels Laser Art – Kalkulator</title>
-  <link rel="manifest" href="manifest.json?v=7.2">
+  <link rel="manifest" href="manifest.json?v=8.1">
   <link rel="apple-touch-icon" href="icon-192.png?v=6.5">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=6.5">
   <link rel="stylesheet" href="style.css?v=7.2">
@@ -112,11 +112,12 @@
   <section id="home" class="screen active">
     <div class="dashboard-head">
       <div><div class="eyebrow">DANIELS LASER ART</div><h2 id="dashboardGreeting">Hallo Daniel</h2><p class="dashboard-subtitle">Deine Werkstatt. Deine Preise. Alles im Blick.</p></div>
-      <span class="version-badge">V8.0</span>
+      <span class="version-badge">V8.1</span>
     </div>
 
     <div class="dashboard-actions">
       <button class="dash-action dash-action-primary" data-open-tool="motifCalc" type="button"><span>✦</span><div><b>Schnellstart Angebotsassistent</b><small>Motiv, Material und Maschine kalkulieren</small></div></button>
+      <button class="dash-action" type="button" id="openGraphicsWorkshop"><span>✎</span><div><b>Grafikwerkstatt</b><small>Noten, Logos und Laserbilder gestalten</small></div></button>
       <button class="dash-action dash-action-primary dash-action-design" data-screen="design" type="button"><span>🖥️</span><div><b>Design &amp; Dateien</b><small>Grafik, Vektorisierung und 3D-Dateien kalkulieren</small></div></button>
       <button class="dash-action dash-action-primary" id="newOrderBtn" type="button"><span>＋</span><div><b>Neuer Auftrag</b><small>Startet mit einem komplett leeren Rechner</small></div></button>
       <button class="dash-action" id="continueLastProjectBtn" type="button"><span>↻</span><div><b>Letztes Projekt fortsetzen</b><small id="continueLastProjectText">Noch kein Projekt vorhanden</small></div></button>
@@ -1039,6 +1040,16 @@
     </div>
   </section>
 </main>
+<style>
+#graphicsWorkshopDialog { box-sizing:border-box; width:min(1500px,98vw); max-width:none; height:94dvh; max-height:none; padding:0; overflow:hidden; }
+#graphicsWorkshopFrame { display:block; width:100%; height:100%; border:0; }
+@media(max-width:780px) {
+  #graphicsWorkshopDialog { width:100vw; height:100dvh; border-radius:0; }
+}
+</style>
+<dialog id="graphicsWorkshopDialog" aria-label="Grafikwerkstatt">
+  <iframe id="graphicsWorkshopFrame" title="Grafikwerkstatt"></iframe>
+</dialog>
 <dialog id="appDialog" class="app-dialog">
   <form class="dialog-card" method="dialog" onsubmit="return false">
     <div class="section-head"><h2 id="appDialogTitle">Hinweis</h2></div>
@@ -1337,7 +1348,7 @@
 <script defer src="js/electronics-advanced.js?v=2.0"></script>
 <script defer src="js/electronics-battery.js?v=3.0"></script>
 <script defer src="js/electronics-tabs.js?v=1.0"></script>
-<script type="module" src="js/app.js?v=10.3"></script>
+<script type="module" src="js/app.js?v=8.1-graphics"></script>
 <style>
 /* Gewinnauswertung – ausschließlich innerhalb des eigenen Bereichs */
 #bwa .bwa-select-row,#bwa .bwa-export-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

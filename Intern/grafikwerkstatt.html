@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Grafikwerkstatt · Daniels Laser Art</title>
+  <link rel="stylesheet" href="style.css?v=7.2">
+  <link rel="stylesheet" href="grafikwerkstatt.css?v=8.1">
+  <script type="module" src="js/graphics-workshop.js?v=8.1"></script>
+</head>
+<body class="graphics-workshop">
+<header class="gw-header">
+  <h1>Grafikwerkstatt</h1>
+  <a id="back" class="ghost" href="./" target="_top">Zum Kalkulator</a>
+</header>
+<p id="gate">Öffne die Grafikwerkstatt im angemeldeten Kalkulator.</p>
+<main id="workshop" hidden>
+  <div class="gw-row">
+    <label>Entwurf <select id="drafts"></select></label>
+    <label>Name <input id="title" maxlength="100"></label>
+    <button id="new" type="button">Neu</button>
+    <button id="save" type="button">Speichern</button>
+    <button id="deleteDraft" type="button">Entwurf löschen</button>
+  </div>
+  <div class="gw-layout">
+    <aside aria-label="Werkzeuge">
+      <details open>
+        <summary>Zeichnen</summary>
+        <div class="gw-tools" id="tools">
+          <button data-tool="select">Auswahl</button><button data-tool="node">Knoten</button>
+          <button data-tool="pen">Bézier</button><button data-tool="free">Freihand</button>
+          <button data-tool="line">Linie</button><button data-tool="rect">Rechteck</button>
+          <button data-tool="ellipse">Ellipse</button><button data-tool="triangle">Dreieck</button>
+        </div>
+        <label>Linienstärke (mm) <input id="stroke" type="number" min=".05" max="10" step=".05" value=".35"></label>
+        <label class="gw-check"><input id="filled" type="checkbox"> Schwarz füllen</label>
+        <div class="gw-row"><button id="finishPath">Pfad beenden</button><button id="closePath">Pfad schließen</button></div>
+        <div id="nodeActions" class="gw-row" hidden>
+          <button id="addHandles">Griffe ergänzen</button><button id="insertNode">Knoten danach einfügen</button><button id="deleteNode">Knoten löschen</button>
+        </div>
+        <p id="toolHelp"></p>
+      </details>
+      <details>
+        <summary>Noten-Editor</summary>
+        <label>Symbol <select id="symbol"></select></label>
+        <label>Symbolgröße (mm) <input id="noteSize" type="number" min="2" max="100" step="1" value="15"></label>
+        <div class="gw-row"><button data-tool="note">Symbol setzen</button><button data-tool="staff">Notensystem ziehen</button></div>
+      </details>
+      <details>
+        <summary>Vorlage und Laserbild</summary>
+        <label>Bild laden <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"></label>
+        <label>Vorlagen-Deckkraft <input id="opacity" type="range" min="0" max="100" value="40"></label>
+        <label>Schwarzschwelle <input id="threshold" type="range" min="0" max="255" value="145"></label>
+        <label>Konturglättung <input id="smooth" type="range" min="0" max="5" step=".25" value="1.25"></label>
+        <button id="trace">Vorlage vektorisieren</button>
+        <label>Bildmodus <select id="imageMode"><option value="gray">Graustufen</option><option value="threshold">Schwarzweiß</option><option value="dither">Rasterung (Floyd–Steinberg)</option></select></label>
+        <label>Helligkeit <input id="brightness" type="range" min="-100" max="100" value="0"></label>
+        <label>Kontrast <input id="contrast" type="range" min="-100" max="100" value="0"></label>
+        <label class="gw-check"><input id="invert" type="checkbox"> Invertieren</label>
+        <div class="gw-row"><button id="processImage">Laserbild einfügen</button><button id="removeTemplate">Vorlage entfernen</button></div>
+      </details>
+    </aside>
+    <section class="gw-stage" aria-label="Arbeitsfläche">
+      <div class="gw-row gw-measure">
+        <label>Breite (mm) <input id="width" type="number" min="10" max="2000" step=".1"></label>
+        <label>Höhe (mm) <input id="height" type="number" min="10" max="2000" step=".1"></label>
+        <label>Raster (mm) <input id="grid" type="number" min=".1" max="100" step=".1"></label>
+        <label class="gw-check"><input id="snap" type="checkbox"> Fangen</label>
+        <output id="coords"></output>
+      </div>
+      <div class="gw-canvas"><svg id="board" aria-label="Zeichenfläche in Millimetern" tabindex="0"></svg></div>
+      <div class="gw-row">
+        <button id="undo">Rückgängig</button><button id="redo">Wiederholen</button><button id="remove">Auswahl löschen</button>
+        <output id="selectionInfo"></output>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <aside aria-label="Auswahl und Ausgabe">
+      <details open>
+        <summary>Auswahl bearbeiten</summary>
+        <label>Objekte <select id="objects" multiple size="5"></select></label>
+        <div class="gw-row"><button id="group">Gruppieren</button><button id="ungroup">Gruppe lösen</button></div>
+        <div class="gw-row"><button id="flipX">Horizontal spiegeln</button><button id="flipY">Vertikal spiegeln</button></div>
+        <label>Drehwinkel (°) <input id="angle" type="number" value="90" min="-360" max="360"></label>
+        <button id="rotate">Drehen</button>
+        <label>Skalierung (%) <input id="scale" type="number" value="100" min="1" max="1000"></label>
+        <button id="resize">Skalieren</button>
+        <button id="applyStyle">Linie und Füllung anwenden</button>
+      </details>
+      <details open>
+        <summary>Export</summary>
+        <label>PNG-Auflösung (DPI) <input id="dpi" type="number" value="300" min="72" max="1200"></label>
+        <div class="gw-row"><button id="exportSvg">SVG exportieren</button><button id="exportPng">PNG exportieren</button></div>
+      </details>
+      <details open>
+        <summary>Projekt und Arbeitszeit</summary>
+        <label>Projekt <select id="project"></select></label>
+        <div class="gw-row"><button id="timer">Zeit starten</button><output id="time">00:00:00</output></div>
+        <button id="transfer">Aufgezeichnete Zeit zum Projekt buchen</button>
+      </details>
+    </aside>
+  </div>
+</main>
+</body>
+</html>
