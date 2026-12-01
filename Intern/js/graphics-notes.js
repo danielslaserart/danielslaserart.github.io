@@ -10,6 +10,7 @@ export const noteLabels = {
 
 const stems = new Set(["half", "quarter", "eighth", "sixteenth"]);
 const eighthFlag = '<path d="M11 -65 Q41 -40 19 -22 Q32 -47 11 -55 Z"/>';
+const downwardEighthFlag = '<path d="M-11 65 Q19 40 -3 22 Q10 47 -11 55 Z"/>';
 const secondFlag = '<path d="M11 -48 q23 10 10 25 q7 -13 -10 -16 Z"/>';
 
 export function noteMarkup(symbol, stemDown = false) {
@@ -19,9 +20,9 @@ export function noteMarkup(symbol, stemDown = false) {
   const stem = stemDown
     ? '<path d="M-11 0 V65" stroke="black" stroke-width="3"/>'
     : '<path d="M11 0 V-65" stroke="black" stroke-width="3"/>';
-  const flag = symbol === "eighth" || symbol === "sixteenth" ? eighthFlag : "";
-  const flags = flag + (symbol === "sixteenth" ? secondFlag : "");
-  return head + stem + (stemDown && flags ? '<g transform="rotate(180)">' + flags + '</g>' : flags);
+  const flag = symbol === "eighth" || symbol === "sixteenth"
+    ? (stemDown ? downwardEighthFlag : eighthFlag) : "";
+  return head + stem + flag + (symbol === "sixteenth" ? secondFlag : "");
 }
 
 const symbols = {
@@ -55,7 +56,7 @@ const symbols = {
 export const notationPreset = [
   ["startbar", 12, 120], ["clef", 55, 140, .9], ["arc", 119, 94, .7], ["whole", 150, 110],
   ["bar", 225, 120], ["rest", 270, 120], ["forte", 288, 34, .85],
-  ["quarter", 350, 70], ["quarter", 430, 80], ["quarter", 530, 90], ["repeat", 592, 120],
-  ["quarter", 670, 130, 1, true], ["quarter", 770, 130, 1, true], ["quarter", 875, 120, 1, true],
-  ["eighth", 960, 110], ["eighth", 1070, 100], ["arcLeft", 1128, 78, 1, false, 1.8, .7], ["bar", 1160, 120]
+  ["quarter", 350, 70, 1, true], ["quarter", 430, 80, 1, true], ["quarter", 530, 90, 1, true], ["repeat", 592, 120],
+  ["quarter", 670, 130], ["quarter", 770, 130], ["quarter", 875, 120],
+  ["eighth", 960, 110, 1, true], ["eighth", 1070, 100, 1, true], ["arcLeft", 1128, 78, 1, false, 1.8, .7], ["bar", 1160, 120]
 ];

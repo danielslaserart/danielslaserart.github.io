@@ -1,6 +1,6 @@
 import { imageFrom, pixelsFrom, laserImage, traceContours, pngWithDpi } from "./graphics-raster.js?v=8.1";
-import { identity, node, rounded, pathData, roundedContour, fitImage, shapeNodes, splitPathSegment } from "./graphics-geometry.js?v=8.1-nachbilden";
-import { noteLabels, noteMarkup, notationPreset } from "./graphics-notes.js?v=8.1-nachbilden";
+import { identity, node, rounded, pathData, roundedContour, fitImage, shapeNodes, splitPathSegment } from "./graphics-geometry.js?v=8.1-original";
+import { noteLabels, noteMarkup, notationPreset } from "./graphics-notes.js?v=8.1-original";
 import { listDrafts, putDraft, removeDraft } from "./graphics-drafts.js?v=8.1";
 
 const $ = id => document.getElementById(id);
@@ -197,25 +197,23 @@ function templateFit() {
 function addNotationPreset() {
   finishPath(false);
   record();
-  const fit = fitImage(draft.width, draft.height, 1200, 240);
-  const x = value => fit.x + value * fit.unit;
-  const y = value => fit.y + value * fit.unit;
-  const group = crypto.randomUUID();
+  const fit = draft.background ? templateFit() : fitImage(draft.width, draft.height, 1200, 240);
+  const unitX = fit.width / 1200, unitY = fit.height / 240;
+  const x = value => fit.x + value * unitX;
+  const y = value => fit.y + value * unitY;
   const staff = pathObject("Notensystem der Originalvorlage");
-  staff.group = group;
-  staff.stroke = 2 * fit.unit;
+  staff.stroke = 2 * unitY;
   staff.parts = [80, 100, 120, 140, 160].map(line => ({
     nodes: [node(x(12), y(line)), node(x(1188), y(line))], closed: false
   }));
   const symbols = notationPreset.map(([symbol, left, top, size = 1, stemDown = false, width = 1, height = 1]) => ({
-    type: "note", id: crypto.randomUUID(), name: noteLabels[symbol], symbol, stemDown, group,
-    size: 100 * fit.unit * size, matrix: [width, 0, 0, height, x(left), y(top)]
+    type: "note", id: crypto.randomUUID(), name: noteLabels[symbol], symbol, stemDown,
+    size: 100 * unitY * size, matrix: [width * unitX / unitY, 0, 0, height, x(left), y(top)]
   }));
   draft.objects.push(staff, ...symbols);
+  selected.clear();
   setTool("select");
-  selectObject(staff.id, false);
-  render();
-  status("Originalvorlage eingefügt. Löse die Gruppe, um einzelne Zeichen zu bearbeiten.");
+  status("Originalvorlage nachgebaut. Klicke ein Zeichen an, um es einzeln zu bearbeiten.");
 }
 
 function renderNodes(layer, object) {
