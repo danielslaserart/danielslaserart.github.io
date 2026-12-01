@@ -1,5 +1,5 @@
 import { $, num, euro, uid } from "./utils.js?v=7.2";
-import { state, save, defaults, getRealProjects } from "./storage.js?v=7.2";
+import { state, save, defaults, getRealProjects, graphicsBookedSeconds } from "./storage.js?v=7.2";
 import { appAlert, appConfirm } from "./dialogs.js?v=7.2";
 let editingDesignId=null;
 
@@ -86,7 +86,8 @@ $("designForm")?.addEventListener("submit",async event=>{
     designExtraCosts:result.extra,notes:$("designNotes").value.trim(),
     materialCost:0,machineId:"",machineName:"",estimatedTotalTime:result.totalMinutes,
     actualTotalTime:result.totalMinutes,estimatedPrice:result.total,actualPrice:result.total,
-    sale:result.total,cost:result.workCost+result.extra,workSeconds:result.totalMinutes*60,
+    sale:result.total,cost:result.workCost+result.extra,workSeconds:result.totalMinutes*60+graphicsBookedSeconds(existing),
+    graphicsTimeBookings:existing?.graphicsTimeBookings,
     priceHistory:[{date:now,sale:result.total,cost:result.workCost+result.extra}],
     fields:{designServiceType:$("designServiceType").value,designHours:$("designHours").value,designMinutes:$("designMinutes").value,designHourlyRate:$("designHourlyRate").value,designMinimumFee:$("designMinimumFee").value,designExtraCosts:$("designExtraCosts").value},
     created:existing?.created||now,updated:now

@@ -405,6 +405,9 @@ function isNeutralState(value){
     )
   );
 }
+export function graphicsBookedSeconds(project){
+  return Object.values(project?.graphicsTimeBookings||{}).reduce((total, seconds)=>total+num(seconds),0);
+}
 export function graphicsWorkshopOwner(){
   return canWriteCloud() ? currentUser.id : null;
 }
