@@ -7,7 +7,7 @@
   <title>Grafikwerkstatt · Daniels Laser Art</title>
   <link rel="stylesheet" href="style.css?v=7.2">
   <link rel="stylesheet" href="grafikwerkstatt.css?v=8.1">
-  <script type="module" src="js/graphics-workshop.js?v=8.1"></script>
+  <script type="module" src="js/graphics-workshop.js?v=8.1-nachbilden"></script>
 </head>
 <body class="graphics-workshop">
 <header class="gw-header">
@@ -46,11 +46,25 @@
         <label>Symbol <select id="symbol"></select></label>
         <label>Symbolgröße (mm) <input id="noteSize" type="number" min="2" max="100" step="1" value="15"></label>
         <div class="gw-row"><button data-tool="note">Symbol setzen</button><button data-tool="staff">Notensystem ziehen</button></div>
+        <button id="notationPreset" type="button">Originalvorlage nachbauen</button>
       </details>
       <details>
-        <summary>Vorlage und Laserbild</summary>
+        <summary>Grafik nachbilden · Vorlage und Laserbild</summary>
         <label>Bild laden <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"></label>
         <label>Vorlagen-Deckkraft <input id="opacity" type="range" min="0" max="100" value="40"></label>
+        <div id="templatePosition" hidden>
+          <label class="gw-check"><input id="showTemplate" type="checkbox" checked> Vorlage anzeigen</label>
+          <div class="gw-row gw-measure">
+            <label>X (mm) <input id="templateX" type="number" step=".1"></label>
+            <label>Y (mm) <input id="templateY" type="number" step=".1"></label>
+            <label>Breite (mm) <input id="templateWidth" type="number" min=".1" max="8000" step=".1"></label>
+          </div>
+          <button id="fitTemplate" type="button">Vorlage einpassen</button>
+          <div class="gw-row">
+            <button type="button" data-tool="free">Freihand nachzeichnen</button>
+            <button type="button" data-tool="pen">Kontur mit Bézier nachzeichnen</button>
+          </div>
+        </div>
         <label>Schwarzschwelle <input id="threshold" type="range" min="0" max="255" value="145"></label>
         <label>Konturglättung <input id="smooth" type="range" min="0" max="5" step=".25" value="1.25"></label>
         <button id="trace">Vorlage vektorisieren</button>
