@@ -7,7 +7,7 @@
   <title>Grafikwerkstatt · Daniels Laser Art</title>
   <link rel="stylesheet" href="style.css?v=7.2">
   <link rel="stylesheet" href="grafikwerkstatt.css?v=8.1">
-  <script type="module" src="js/graphics-workshop.js?v=8.1-nachbilden"></script>
+  <script type="module" src="js/graphics-workshop.js?v=8.1-original"></script>
 </head>
 <body class="graphics-workshop">
 <header class="gw-header">
@@ -43,10 +43,10 @@
       </details>
       <details>
         <summary>Noten-Editor</summary>
+        <button id="notationPreset" type="button">Originalvorlage nachbauen</button>
         <label>Symbol <select id="symbol"></select></label>
         <label>Symbolgröße (mm) <input id="noteSize" type="number" min="2" max="100" step="1" value="15"></label>
         <div class="gw-row"><button data-tool="note">Symbol setzen</button><button data-tool="staff">Notensystem ziehen</button></div>
-        <button id="notationPreset" type="button">Originalvorlage nachbauen</button>
       </details>
       <details>
         <summary>Grafik nachbilden · Vorlage und Laserbild</summary>
