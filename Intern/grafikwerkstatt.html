@@ -7,7 +7,7 @@
   <title>Grafikwerkstatt · Daniels Laser Art</title>
   <link rel="stylesheet" href="style.css?v=7.2">
   <link rel="stylesheet" href="grafikwerkstatt.css?v=8.1">
-  <script type="module" src="js/graphics-workshop.js?v=8.1-original"></script>
+  <script type="module" src="js/graphics-workshop.js?v=8.1-logo"></script>
 </head>
 <body class="graphics-workshop">
 <header class="gw-header">
@@ -67,7 +67,10 @@
         </div>
         <label>Schwarzschwelle <input id="threshold" type="range" min="0" max="255" value="145"></label>
         <label>Konturglättung <input id="smooth" type="range" min="0" max="5" step=".25" value="1.25"></label>
-        <button id="trace">Vorlage vektorisieren</button>
+        <div class="gw-row">
+          <button id="rebuildGraphic" type="button">Originalvorlage nachbauen</button>
+          <button id="trace" type="button">Als einen Pfad vektorisieren</button>
+        </div>
         <label>Bildmodus <select id="imageMode"><option value="gray">Graustufen</option><option value="threshold">Schwarzweiß</option><option value="dither">Rasterung (Floyd–Steinberg)</option></select></label>
         <label>Helligkeit <input id="brightness" type="range" min="-100" max="100" value="0"></label>
         <label>Kontrast <input id="contrast" type="range" min="-100" max="100" value="0"></label>

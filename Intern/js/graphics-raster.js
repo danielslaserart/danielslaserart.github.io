@@ -77,7 +77,33 @@ function simplify(points, tolerance) {
   return simplified.length < 3 ? points : simplified;
 }
 
-export function traceContours(data, width, height, threshold, smoothing) {
+// Four-connected foreground labels keep each shape together with its interior holes.
+function labelDarkPixels(dark, width, height) {
+  const labels = new Int32Array(dark.length);
+  const queue = new Int32Array(dark.length);
+  let label = 0;
+  for (let start = 0; start < dark.length; start++) {
+    if (!dark[start] || labels[start]) continue;
+    labels[start] = ++label;
+    queue[0] = start;
+    let length = 1;
+    const enqueue = pixel => {
+      if (!dark[pixel] || labels[pixel]) return;
+      labels[pixel] = label;
+      queue[length++] = pixel;
+    };
+    for (let i = 0; i < length; i++) {
+      const pixel = queue[i], x = pixel % width;
+      if (x > 0) enqueue(pixel - 1);
+      if (x + 1 < width) enqueue(pixel + 1);
+      if (pixel >= width) enqueue(pixel - width);
+      if (pixel < width * (height - 1)) enqueue(pixel + width);
+    }
+  }
+  return labels;
+}
+
+export function traceContours(data, width, height, threshold, smoothing, separateShapes = false) {
   const stride = width + 1;
   const dark = new Uint8Array(width * height);
   for (let i = 0; i < dark.length; i++) dark[i] = +(luminance(data, i * 4) < threshold);
@@ -94,12 +120,16 @@ export function traceContours(data, width, height, threshold, smoothing) {
       if (!x || !dark[i - 1]) edges[vertex + stride] |= 8;
     }
   }
-  const contours = [];
+  const contours = [], shapes = new Map();
+  const labels = separateShapes ? labelDarkPixels(dark, width, height) : null;
   let totalNodes = 0;
   for (let start = 0; start < edges.length; start++) {
     while (edges[start]) {
       let vertex = start, direction = Math.log2(edges[start] & -edges[start]);
       const points = [];
+      // The foreground is on the right of each directed edge.
+      const x = start % stride, y = Math.floor(start / stride);
+      const component = labels?.[y * width + x - [0, 1, width + 1, width][direction]];
       do {
         points.push([vertex % stride, Math.floor(vertex / stride)]);
         edges[vertex] &= ~(1 << direction);
@@ -116,10 +146,14 @@ export function traceContours(data, width, height, threshold, smoothing) {
       const simplified = simplify(corners, smoothing * .55);
       totalNodes += simplified.length;
       if (totalNodes > 18000) throw new Error("Zu viele Konturen. Erhöhe die Glättung oder passe die Schwarzschwelle an.");
-      contours.push(simplified);
+      if (!labels) contours.push(simplified);
+      else {
+        if (!shapes.has(component)) shapes.set(component, []);
+        shapes.get(component).push(simplified);
+      }
     }
   }
-  return contours;
+  return labels ? [...shapes.values()] : contours;
 }
 
 function crc32(bytes) {
