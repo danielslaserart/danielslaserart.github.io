@@ -1,0 +1,32 @@
+.graphics-workshop { min-height: 100dvh; padding: 12px; }
+.gw-header, .gw-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.gw-header { align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.graphics-workshop [hidden] { display: none !important; }
+.gw-header h1 { font-size: clamp(1.25rem, 3vw, 2rem); margin: 0; }
+.gw-header a { color: var(--gold2); }
+.gw-layout { display: grid; grid-template-columns: minmax(160px, .7fr) minmax(300px, 2fr) minmax(160px, .7fr); gap: 12px; margin-top: 12px; }
+.graphics-workshop main { max-width: none; padding: 0; }
+.gw-layout > * { min-width: 0; }
+.gw-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.graphics-workshop details, .gw-stage { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 9px; margin-bottom: 8px; }
+.graphics-workshop summary { color: var(--gold2); font-weight: bold; cursor: pointer; margin-bottom: 8px; }
+.graphics-workshop label { display: block; min-width: 0; font-size: .83rem; margin-bottom: 5px; }
+.graphics-workshop input, .graphics-workshop select { min-width: 0; max-width: 100%; }
+.graphics-workshop label > :is(input, select) { display: block; width: 100%; margin-top: 3px; }
+.graphics-workshop label.gw-check { display: flex; align-items: center; gap: 6px; min-height: 32px; }
+.graphics-workshop .gw-check input { width: auto; margin: 0; }
+.graphics-workshop button { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel2); color: var(--text); padding: 6px 8px; font-size: .8rem; cursor: pointer; min-height: 32px; }
+.graphics-workshop button[aria-pressed="true"] { background: var(--gold2); color: #201407; }
+.graphics-workshop button:disabled { opacity: .46; cursor: default; }
+.gw-measure input { max-width: 85px; }
+.gw-canvas { background: #2e2822; padding: 6px; border-radius: 8px; display: grid; place-items: center; margin: 8px 0; }
+#board { display: block; width: 100%; height: auto; max-height: 68vh; background: #fff; touch-action: none; user-select: none; }
+#toolHelp, #status, #selectionInfo, #coords { color: var(--muted); font: .78rem/1.4 system-ui, sans-serif; }
+#status { min-height: 1.4em; margin: 6px 0 0; }
+@media (max-width: 780px) {
+  .gw-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .gw-stage { grid-column: 1 / -1; grid-row: 1; }
+}
+@media (max-width: 390px) {
+  .gw-layout { grid-template-columns: minmax(0, 1fr); }
+}

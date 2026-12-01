@@ -370,10 +370,12 @@ export function viewProject(id){
   $("projectViewContent").innerHTML=`
     ${(p.images||[]).length?`<div class="project-gallery">${p.images.map((img,i)=>`<figure><img class="project-view-image" src="${img}" alt="Projektbild ${i+1}"><button type="button" data-delete-image="${i}" class="image-delete" aria-label="Bild löschen">×</button></figure>`).join("")}</div>`:`<div class="project-image-empty">Noch kein Projektbild vorhanden.</div>`}
     <div class="project-image-actions"><label class="secondary file-button">＋ Bilder hinzufügen<input id="projectImageInput" type="file" accept="image/*" multiple></label></div>
+    ${getRealProjects().includes(p)?'<button id="projectGraphicsWorkshop" type="button" class="secondary">Grafikwerkstatt zum Projekt öffnen</button>':""}
     <h3>Projektdaten</h3><div class="project-view-summary">
       <div><span>Projektname</span><strong>${esc(p.title||"Projekt")}</strong></div><div><span>Bereich</span><strong>${esc(p.type||"–")}</strong></div>
       <div><span>Auftragstyp</span><strong>${esc(orderTypeLabel(p.orderType))}</strong></div><div><span>Datum</span><strong>${new Date(p.created||p.updated).toLocaleDateString("de-DE")}</strong></div>
       <div><span>Status</span><strong>${esc(projectStatusLabel(p.status))}</strong></div>
+      ${num(p.workSeconds)>0?`<div><span>Erfasste Arbeitszeit</span><strong>${Math.floor(num(p.workSeconds)/3600)} Std. ${Math.floor(num(p.workSeconds)/60)%60} Min. ${Math.floor(num(p.workSeconds))%60} Sek.</strong></div>`:""}
     </div>
     ${(customerNameById(p.customerId)||p.customer||p.customerAddress||p.fields?.customerEmail||p.fields?.customerPhone)?`<h3>Kundendaten</h3><div class="project-view-details">
       ${customerNameById(p.customerId)||p.customer?`<div><span>Kunde / Firma</span><strong>${esc(customerNameById(p.customerId)||p.customer)}</strong></div>`:""}
@@ -401,6 +403,11 @@ export function viewProject(id){
     ${cons?`<h3>Verbrauchsmaterial</h3><div class="project-view-details">${cons}</div>`:""}
     ${projectTechnicalDetails(p)}`;
 
+  const workshopButton=$("projectGraphicsWorkshop");
+  if(workshopButton)workshopButton.onclick=()=>{
+    dialog.close();
+    document.dispatchEvent(new CustomEvent("dla:open-graphics-workshop",{detail:{projectId:p.id}}));
+  };
   const statusSelect=$("projectViewStatusSelect");
   statusSelect.value=p.status||"offer";
   statusSelect.disabled=Boolean(p.recordType==="offer");

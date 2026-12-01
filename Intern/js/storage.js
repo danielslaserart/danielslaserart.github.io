@@ -66,7 +66,7 @@ async function createSupabaseClient(){
 }
 
 const KEY = "dla_kalkulator_v3";
-const APP_VERSION = "8.0";
+const APP_VERSION = "8.1";
 const VERSION_KEY = "dla_app_version";
 const MIGRATION_ACK_KEY = "dla_migration_completed_v1";
 const PREVIOUS_APP_VERSION = localStorage.getItem(VERSION_KEY);
@@ -404,6 +404,9 @@ function isNeutralState(value){
       item&&typeof item==="object"?Object.values(item).every(nested=>nested&&typeof nested==="object"?Object.values(nested).every(v=>!v):!nested):!item
     )
   );
+}
+export function graphicsWorkshopOwner(){
+  return canWriteCloud() ? currentUser.id : null;
 }
 function canWriteCloud(){
   return Boolean(currentUser&&cloudReady&&cloudRecordLoaded&&securityState==="ready"&&!isNeutralState(state));

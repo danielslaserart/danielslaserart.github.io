@@ -1,16 +1,106 @@
-<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>DLA Grafikwerkstatt – Prototyp</title><style>body{background:#10141c;color:#eee;font:16px system-ui;margin:16px}button,input,select{font:inherit;margin:4px;padding:8px}svg{background:white;width:100%;max-height:65vh;touch-action:none}label{display:inline-block}button{cursor:pointer}h1{font-size:24px}</style><h1>Grafikwerkstatt · Logo & Bild</h1><p>Vorlage laden, nachzeichnen und als SVG exportieren. Lokale Bearbeitung ohne Upload.</p><input id="file" type="file" accept="image/*"><label>Vorlage <input id="opacity" type="range" min="0" max="1" step=".05" value=".4"></label><label>Werkzeug <select id="tool"><option value="note">Viertelnote</option><option value="half">Halbe Note</option><option value="whole">Ganze Note</option><option value="eighth">Achtelnote</option><option value="bar">Taktstrich</option><option value="pen">Freihand</option><option value="line">Linie</option><option value="rect">Rechteck</option><option value="ellipse">Ellipse</option></select></label><label>Strich <input id="stroke" type="number" min="1" max="40" value="3"></label><label><input id="fill" type="checkbox"> Füllung</label><button id="staff">Notensystem hinzufügen</button><button id="undo">Rückgängig</button><button id="clear">Zeichnung leeren</button><button id="trace">Schwarz-Weiß vektorisieren</button><label>Schwelle <input id="threshold" type="range" min="0" max="255" value="128"></label><button id="save">SVG exportieren</button><button id="png">PNG exportieren</button><p id="status" role="status"></p><svg id="stage" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg"><image id="bg" width="1000" height="600" opacity=".4" preserveAspectRatio="xMidYMid meet"/><g id="art"/></svg><script>
-const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg', stage=$('stage'), art=$('art'), bg=$('bg');let image=null, active=null,start=null,points=[];
-$('file').onchange=()=>{const f=$('file').files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{const im=new Image();im.onload=()=>{image=im;bg.setAttribute('href',reader.result);};im.onerror=()=>{$('status').textContent='Bild konnte nicht geladen werden.'};im.src=reader.result;};reader.readAsDataURL(f);};
-$('opacity').oninput=()=>bg.setAttribute('opacity',$('opacity').value);
-function pos(e){const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(stage.getScreenCTM().inverse())}
-function shape(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);art.append(el);return el}
-function attrs(el,o){for(const [k,v] of Object.entries(o))el.setAttribute(k,v)}
-stage.onpointerdown=e=>{if(active)return;start=pos(e);points=[start];const t=$('tool').value;if(['note','half','whole','eighth','bar'].includes(t)){const g=shape('g',{transform:'translate('+start.x+' '+start.y+')'});const add=(tag,o)=>{const e=document.createElementNS(ns,tag);attrs(e,o);g.append(e)};if(t==='bar'){add('line',{x1:0,y1:-40,x2:0,y2:40,stroke:'black','stroke-width':2});return}add('ellipse',{cx:0,cy:0,rx:11,ry:7,transform:'rotate(-20)',fill:t==='half'||t==='whole'?'white':'black',stroke:'black','stroke-width':2});if(t!=='whole')add('line',{x1:10,y1:0,x2:10,y2:-55,stroke:'black','stroke-width':2});if(t==='eighth')add('path',{d:'M10 -55 Q35 -35 15 -18',fill:'none',stroke:'black','stroke-width':3});return}active=shape(t==='pen'?'path':t,{stroke:'black','stroke-width':Math.max(1,Math.min(40,+$('stroke').value||3)),fill:$('fill').checked&&t!=='line'?'black':'none','stroke-linecap':'round','stroke-linejoin':'round'});stage.setPointerCapture(e.pointerId);stage.onpointermove(e)};
-stage.onpointermove=e=>{if(!active)return;const p=pos(e),x=Math.min(start.x,p.x),y=Math.min(start.y,p.y),w=Math.abs(p.x-start.x),h=Math.abs(p.y-start.y);switch(active.localName){case 'path':points.push(p);attrs(active,{d:points.map((q,i)=>(i?'L':'M')+q.x.toFixed(2)+' '+q.y.toFixed(2)).join(' ')});break;case 'line':attrs(active,{x1:start.x,y1:start.y,x2:p.x,y2:p.y});break;case 'rect':attrs(active,{x,y,width:w,height:h});break;case 'ellipse':attrs(active,{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2});}};
-stage.onpointerup=stage.onpointercancel=()=>{active=null};
-$('staff').onclick=()=>{const g=shape('g',{});for(let i=0;i<5;i++){const e=document.createElementNS(ns,'line');attrs(e,{x1:30,x2:970,y1:220+i*20,y2:220+i*20,stroke:'black','stroke-width':1.5});g.append(e)}};$('undo').onclick=()=>art.lastElementChild?.remove();$('clear').onclick=()=>{if(confirm('Zeichnung wirklich leeren?'))art.replaceChildren()};
-$('trace').onclick=()=>{if(!image){$('status').textContent='Bitte zuerst ein Bild laden.';return}const c=document.createElement('canvas');c.width=1000;c.height=600;const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,1000,600);const s=Math.min(1000/image.width,600/image.height),w=image.width*s,h=image.height*s;ctx.drawImage(image,(1000-w)/2,(600-h)/2,w,h);const d=ctx.getImageData(0,0,1000,600).data,t=+$('threshold').value;let path=[];for(let y=0;y<600;y++){let a=-1;for(let x=0;x<=1000;x++){let i=(y*1000+x)*4;let black=x<1000&&(.299*d[i]+.587*d[i+1]+.114*d[i+2])<t;if(black&&a<0)a=x;if(!black&&a>=0){path.push('M'+a+' '+y+'h'+(x-a)+'v1h-'+(x-a)+'z');a=-1}}}shape('path',{d:path.join(' '),fill:'black'});$('status').textContent='Pixelgenaue Schwellenwert-Vektorisierung erstellt; noch keine geglätteten Konturen.'};
-function svg(){const s=stage.cloneNode(true);s.querySelector('image').remove();s.setAttribute('width','1000');s.setAttribute('height','600');return new XMLSerializer().serializeToString(s)}
-function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-$('save').onclick=()=>download(new Blob([svg()],{type:'image/svg+xml'}),'DLA-Grafik.svg');$('png').onclick=()=>{const im=new Image(),u=URL.createObjectURL(new Blob([svg()],{type:'image/svg+xml'}));im.onload=()=>{const c=document.createElement('canvas');c.width=2000;c.height=1200;const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>download(b,'DLA-Grafik.png'))};im.src=u};
-</script></html>
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Grafikwerkstatt · Daniels Laser Art</title>
+  <link rel="stylesheet" href="style.css?v=7.2">
+  <link rel="stylesheet" href="grafikwerkstatt.css?v=8.1">
+  <script type="module" src="js/graphics-workshop.js?v=8.1"></script>
+</head>
+<body class="graphics-workshop">
+<header class="gw-header">
+  <h1>Grafikwerkstatt</h1>
+  <a id="back" class="ghost" href="./" target="_top">Zum Kalkulator</a>
+</header>
+<p id="gate">Öffne die Grafikwerkstatt im angemeldeten Kalkulator.</p>
+<main id="workshop" hidden>
+  <div class="gw-row">
+    <label>Entwurf <select id="drafts"></select></label>
+    <label>Name <input id="title" maxlength="100"></label>
+    <button id="new" type="button">Neu</button>
+    <button id="save" type="button">Speichern</button>
+    <button id="deleteDraft" type="button">Entwurf löschen</button>
+  </div>
+  <div class="gw-layout">
+    <aside aria-label="Werkzeuge">
+      <details open>
+        <summary>Zeichnen</summary>
+        <div class="gw-tools" id="tools">
+          <button data-tool="select">Auswahl</button><button data-tool="node">Knoten</button>
+          <button data-tool="pen">Bézier</button><button data-tool="free">Freihand</button>
+          <button data-tool="line">Linie</button><button data-tool="rect">Rechteck</button>
+          <button data-tool="ellipse">Ellipse</button><button data-tool="triangle">Dreieck</button>
+        </div>
+        <label>Linienstärke (mm) <input id="stroke" type="number" min=".05" max="10" step=".05" value=".35"></label>
+        <label class="gw-check"><input id="filled" type="checkbox"> Schwarz füllen</label>
+        <div class="gw-row"><button id="finishPath">Pfad beenden</button><button id="closePath">Pfad schließen</button></div>
+        <div id="nodeActions" class="gw-row" hidden>
+          <button id="addHandles">Griffe ergänzen</button><button id="insertNode">Knoten danach einfügen</button><button id="deleteNode">Knoten löschen</button>
+        </div>
+        <p id="toolHelp"></p>
+      </details>
+      <details>
+        <summary>Noten-Editor</summary>
+        <label>Symbol <select id="symbol"></select></label>
+        <label>Symbolgröße (mm) <input id="noteSize" type="number" min="2" max="100" step="1" value="15"></label>
+        <div class="gw-row"><button data-tool="note">Symbol setzen</button><button data-tool="staff">Notensystem ziehen</button></div>
+      </details>
+      <details>
+        <summary>Vorlage und Laserbild</summary>
+        <label>Bild laden <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"></label>
+        <label>Vorlagen-Deckkraft <input id="opacity" type="range" min="0" max="100" value="40"></label>
+        <label>Schwarzschwelle <input id="threshold" type="range" min="0" max="255" value="145"></label>
+        <label>Konturglättung <input id="smooth" type="range" min="0" max="5" step=".25" value="1.25"></label>
+        <button id="trace">Vorlage vektorisieren</button>
+        <label>Bildmodus <select id="imageMode"><option value="gray">Graustufen</option><option value="threshold">Schwarzweiß</option><option value="dither">Rasterung (Floyd–Steinberg)</option></select></label>
+        <label>Helligkeit <input id="brightness" type="range" min="-100" max="100" value="0"></label>
+        <label>Kontrast <input id="contrast" type="range" min="-100" max="100" value="0"></label>
+        <label class="gw-check"><input id="invert" type="checkbox"> Invertieren</label>
+        <div class="gw-row"><button id="processImage">Laserbild einfügen</button><button id="removeTemplate">Vorlage entfernen</button></div>
+      </details>
+    </aside>
+    <section class="gw-stage" aria-label="Arbeitsfläche">
+      <div class="gw-row gw-measure">
+        <label>Breite (mm) <input id="width" type="number" min="10" max="2000" step=".1"></label>
+        <label>Höhe (mm) <input id="height" type="number" min="10" max="2000" step=".1"></label>
+        <label>Raster (mm) <input id="grid" type="number" min=".1" max="100" step=".1"></label>
+        <label class="gw-check"><input id="snap" type="checkbox"> Fangen</label>
+        <output id="coords"></output>
+      </div>
+      <div class="gw-canvas"><svg id="board" aria-label="Zeichenfläche in Millimetern" tabindex="0"></svg></div>
+      <div class="gw-row">
+        <button id="undo">Rückgängig</button><button id="redo">Wiederholen</button><button id="remove">Auswahl löschen</button>
+        <output id="selectionInfo"></output>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <aside aria-label="Auswahl und Ausgabe">
+      <details open>
+        <summary>Auswahl bearbeiten</summary>
+        <label>Objekte <select id="objects" multiple size="5"></select></label>
+        <div class="gw-row"><button id="group">Gruppieren</button><button id="ungroup">Gruppe lösen</button></div>
+        <div class="gw-row"><button id="flipX">Horizontal spiegeln</button><button id="flipY">Vertikal spiegeln</button></div>
+        <label>Drehwinkel (°) <input id="angle" type="number" value="90" min="-360" max="360"></label>
+        <button id="rotate">Drehen</button>
+        <label>Skalierung (%) <input id="scale" type="number" value="100" min="1" max="1000"></label>
+        <button id="resize">Skalieren</button>
+        <button id="applyStyle">Linie und Füllung anwenden</button>
+      </details>
+      <details open>
+        <summary>Export</summary>
+        <label>PNG-Auflösung (DPI) <input id="dpi" type="number" value="300" min="72" max="1200"></label>
+        <div class="gw-row"><button id="exportSvg">SVG exportieren</button><button id="exportPng">PNG exportieren</button></div>
+      </details>
+      <details open>
+        <summary>Projekt und Arbeitszeit</summary>
+        <label>Projekt <select id="project"></select></label>
+        <div class="gw-row"><button id="timer">Zeit starten</button><output id="time">00:00:00</output></div>
+        <button id="transfer">Aufgezeichnete Zeit zum Projekt buchen</button>
+      </details>
+    </aside>
+  </div>
+</main>
+</body>
+</html>

@@ -691,6 +691,7 @@ $("calcForm").onsubmit=async e=>{
   // eine bearbeitete erste Position unbeabsichtigt zurücksetzen.
   // Projektpositionen gehören zur Projektakte und bleiben beim erneuten Kalkulieren vollständig erhalten.
   project.positions=savedPositions;
+  if(existingProject?.graphicsTimeBookings) project.graphicsTimeBookings=existingProject.graphicsTimeBookings;
   const idx=state.projects.findIndex(p=>p.id===project.id);
   if(idx>=0)state.projects[idx]=project;else state.projects.unshift(project);
   const usedKeys=[project.fields?.matMain,project.fields?.matTransfer,...project.consumables.map(r=>r.materialId)].filter(Boolean);
