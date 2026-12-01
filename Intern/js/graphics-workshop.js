@@ -1,6 +1,6 @@
-import { imageFrom, pixelsFrom, laserImage, traceContours, pngWithDpi } from "./graphics-raster.js?v=8.1";
-import { identity, node, rounded, pathData, roundedContour, fitImage, shapeNodes, splitPathSegment } from "./graphics-geometry.js?v=8.1-original";
-import { noteLabels, noteMarkup, notationPreset } from "./graphics-notes.js?v=8.1-original";
+import { imageFrom, pixelsFrom, laserImage, traceContours, pngWithDpi } from "./graphics-raster.js?v=8.1-logo";
+import { identity, node, rounded, pathData, roundedContour, fitImage, shapeNodes, splitPathSegment } from "./graphics-geometry.js?v=8.1-logo";
+import { noteLabels, noteMarkup, notationPreset } from "./graphics-notes.js?v=8.1-logo";
 import { listDrafts, putDraft, removeDraft } from "./graphics-drafts.js?v=8.1";
 
 const $ = id => document.getElementById(id);
@@ -672,20 +672,37 @@ function wire() {
     draft.background = null;
     render();
   });
-  action("trace", () => useTemplate(image => {
+  const traceTemplate = separateShapes => useTemplate(image => {
     const { width, height, data } = pixelsFrom(image, 1000).pixels;
     const smoothing = number("smooth");
-    const contours = traceContours(data, width, height, number("threshold"), smoothing);
+    const contours = traceContours(data, width, height, number("threshold"), smoothing, separateShapes);
     if (!contours.length) throw new Error("Keine dunklen Konturen erkannt. Passe die Schwarzschwelle an.");
     const placement = templateFit();
     const fit = { ...placement, unit: placement.width / width, unitY: placement.height / height };
-    const path = pathObject("Vektorisierte Vorlage");
-    path.parts = contours.map(points => roundedContour(points, fit, smoothing));
-    path.stroke = 0;
-    path.fill = true;
-    add(path);
-    status(contours.length + " geschlossene Konturen eingefügt.");
-  }));
+    const shapes = separateShapes ? contours : [contours];
+    const objects = shapes.map((parts, index) => {
+      const path = pathObject(separateShapes ? "Form " + (index + 1) : "Vektorisierte Vorlage");
+      path.parts = parts.map(points => roundedContour(points, fit, smoothing));
+      path.stroke = 0;
+      path.fill = true;
+      return path;
+    });
+    if (separateShapes) finishPath(false);
+    record();
+    draft.objects.push(...objects);
+    selected.clear();
+    if (separateShapes) {
+      draft.background = { ...draft.background, visible: true };
+      setTool("select");
+      status(objects.length + " einzeln bearbeitbare Formen nachgebaut.");
+    } else {
+      selected.add(objects[0].id);
+      render();
+      status(contours.length + " geschlossene Konturen eingefügt.");
+    }
+  });
+  action("trace", () => traceTemplate(false));
+  action("rebuildGraphic", () => traceTemplate(true));
   action("processImage", () => useTemplate(image => {
     const href = laserImage(image, { mode: $("imageMode").value, threshold: number("threshold"),
       brightness: number("brightness"), contrast: number("contrast"), invert: $("invert").checked });
