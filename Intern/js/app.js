@@ -95,7 +95,7 @@ function openGraphicsWorkshop(projectId = ""){
   if (!graphicsWorkshopOwner() || graphicsDialog.open) return;
   graphicsProjectId = projectId;
   graphicsDialog.showModal();
-  graphicsFrame.src = "grafikwerkstatt.html?v=8.1";
+  graphicsFrame.src = "grafikwerkstatt.html?v=8.1-nachbilden";
 }
 
 document.getElementById("openGraphicsWorkshop").onclick = () => openGraphicsWorkshop();
@@ -150,7 +150,7 @@ window.dlaGraphicsWorkshopAccess = frame => {
 export function initializeApp(){
   initializeAuth();
   if("serviceWorker" in navigator){
-    window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=8.1",{updateViaCache:"none"}).catch(()=>{}));
+    window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js?v=8.1-nachbilden",{updateViaCache:"none"}).catch(()=>{}));
   }
 }
 

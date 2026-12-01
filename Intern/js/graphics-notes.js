@@ -12,13 +12,16 @@ const stems = new Set(["half", "quarter", "eighth", "sixteenth"]);
 const eighthFlag = '<path d="M11 -65 Q41 -40 19 -22 Q32 -47 11 -55 Z"/>';
 const secondFlag = '<path d="M11 -48 q23 10 10 25 q7 -13 -10 -16 Z"/>';
 
-export function noteMarkup(symbol) {
+export function noteMarkup(symbol, stemDown = false) {
   if (!stems.has(symbol)) return symbols[symbol] || "";
   const style = symbol === "half" ? 'fill="none" stroke="black" stroke-width="4"' : 'fill="black"';
   const head = `<ellipse rx="13" ry="8.5" transform="rotate(-20)" ${style}/>`;
-  const stem = '<path d="M11 0 V-65" stroke="black" stroke-width="3"/>';
+  const stem = stemDown
+    ? '<path d="M-11 0 V65" stroke="black" stroke-width="3"/>'
+    : '<path d="M11 0 V-65" stroke="black" stroke-width="3"/>';
   const flag = symbol === "eighth" || symbol === "sixteenth" ? eighthFlag : "";
-  return head + stem + flag + (symbol === "sixteenth" ? secondFlag : "");
+  const flags = flag + (symbol === "sixteenth" ? secondFlag : "");
+  return head + stem + (stemDown && flags ? '<g transform="rotate(180)">' + flags + '</g>' : flags);
 }
 
 const symbols = {
@@ -47,3 +50,12 @@ const symbols = {
   dot: '<circle r="4"/>',
   fermata: '<path d="M -22 0 Q 0 -34 22 0" fill="none" stroke="black" stroke-width="4"/><circle cy="-5" r="4"/>'
 };
+
+// Positions from the existing Noten-Editor, in its 1200 × 240 coordinate space.
+export const notationPreset = [
+  ["startbar", 12, 120], ["clef", 55, 140, .9], ["arc", 119, 94, .7], ["whole", 150, 110],
+  ["bar", 225, 120], ["rest", 270, 120], ["forte", 288, 34, .85],
+  ["quarter", 350, 70], ["quarter", 430, 80], ["quarter", 530, 90], ["repeat", 592, 120],
+  ["quarter", 670, 130, 1, true], ["quarter", 770, 130, 1, true], ["quarter", 875, 120, 1, true],
+  ["eighth", 960, 110], ["eighth", 1070, 100], ["arcLeft", 1128, 78, 1, false, 1.8, .7], ["bar", 1160, 120]
+];

@@ -1,6 +1,6 @@
 import { imageFrom, pixelsFrom, laserImage, traceContours, pngWithDpi } from "./graphics-raster.js?v=8.1";
-import { identity, node, rounded, pathData, roundedContour, fitImage, shapeNodes, splitPathSegment } from "./graphics-geometry.js?v=8.1";
-import { noteLabels, noteMarkup } from "./graphics-notes.js?v=8.1";
+import { identity, node, rounded, pathData, roundedContour, fitImage, shapeNodes, splitPathSegment } from "./graphics-geometry.js?v=8.1-nachbilden";
+import { noteLabels, noteMarkup, notationPreset } from "./graphics-notes.js?v=8.1-nachbilden";
 import { listDrafts, putDraft, removeDraft } from "./graphics-drafts.js?v=8.1";
 
 const $ = id => document.getElementById(id);
@@ -151,7 +151,7 @@ function svgObject(object) {
     group.append(path);
   } else if (object.type === "note") {
     const glyph = el("g", { transform: "scale(" + object.size / 100 + ")", fill: "#000" });
-    if (Object.hasOwn(noteLabels, object.symbol)) glyph.innerHTML = noteMarkup(object.symbol);
+    if (Object.hasOwn(noteLabels, object.symbol)) glyph.innerHTML = noteMarkup(object.symbol, object.stemDown);
     group.append(glyph);
   } else if (object.type === "image") {
     const { x, y, width, height, href } = object;
@@ -189,7 +189,33 @@ function add(object, undoable = true) {
 }
 
 function templateFit() {
-  return fitImage(draft.width, draft.height, draft.background.width, draft.background.height);
+  const { width, height, position } = draft.background;
+  if (!position) return fitImage(draft.width, draft.height, width, height);
+  return { ...position, height: position.width * height / width };
+}
+
+function addNotationPreset() {
+  finishPath(false);
+  record();
+  const fit = fitImage(draft.width, draft.height, 1200, 240);
+  const x = value => fit.x + value * fit.unit;
+  const y = value => fit.y + value * fit.unit;
+  const group = crypto.randomUUID();
+  const staff = pathObject("Notensystem der Originalvorlage");
+  staff.group = group;
+  staff.stroke = 2 * fit.unit;
+  staff.parts = [80, 100, 120, 140, 160].map(line => ({
+    nodes: [node(x(12), y(line)), node(x(1188), y(line))], closed: false
+  }));
+  const symbols = notationPreset.map(([symbol, left, top, size = 1, stemDown = false, width = 1, height = 1]) => ({
+    type: "note", id: crypto.randomUUID(), name: noteLabels[symbol], symbol, stemDown, group,
+    size: 100 * fit.unit * size, matrix: [width, 0, 0, height, x(left), y(top)]
+  }));
+  draft.objects.push(staff, ...symbols);
+  setTool("select");
+  selectObject(staff.id, false);
+  render();
+  status("Originalvorlage eingefügt. Löse die Gruppe, um einzelne Zeichen zu bearbeiten.");
 }
 
 function renderNodes(layer, object) {
@@ -218,10 +244,16 @@ function render() {
   board.setAttribute("viewBox", [0, 0, width, height].join(" "));
   board.style.aspectRatio = width + " / " + height;
   board.replaceChildren();
+  $("templatePosition").hidden = !background;
   if (background) {
     const fit = templateFit();
+    const visible = background.visible !== false;
+    $("showTemplate").checked = visible;
+    $("templateX").value = rounded(fit.x);
+    $("templateY").value = rounded(fit.y);
+    $("templateWidth").value = rounded(fit.width);
     board.append(el("image", { x: fit.x, y: fit.y, width: fit.width, height: fit.height,
-      href: background.href, opacity, "pointer-events": "none" }));
+      href: background.href, opacity: visible ? opacity : 0, "pointer-events": "none" }));
   }
   const visibleGrid = grid * Math.max(1, Math.ceil(Math.max(width, height) / grid / 160));
   const defs = el("defs");
@@ -522,9 +554,34 @@ function wire() {
       render();
     };
   }
+  $("notationPreset").onclick = addNotationPreset;
+  $("showTemplate").onchange = () => {
+    if (!draft.background) return;
+    record();
+    draft.background = { ...draft.background, visible: $("showTemplate").checked };
+    render();
+  };
+  for (const [id, key] of Object.entries({ templateX: "x", templateY: "y", templateWidth: "width" })) {
+    $(id).onchange = () => {
+      if (!draft.background) return;
+      const fit = templateFit();
+      record();
+      draft.background = { ...draft.background, position: {
+        x: fit.x, y: fit.y, width: fit.width, [key]: number(id)
+      }};
+      render();
+    };
+  }
+  $("fitTemplate").onclick = () => {
+    if (!draft.background?.position) return;
+    record();
+    const { position, ...background } = draft.background;
+    draft.background = background;
+    render();
+  };
   $("opacity").oninput = () => {
     const layer = board.querySelector(":scope > image");
-    if (layer) layer.setAttribute("opacity", number("opacity") / 100);
+    if (layer && draft.background.visible !== false) layer.setAttribute("opacity", number("opacity") / 100);
   };
   $("objects").onchange = () => {
     activeNode = null;
@@ -622,7 +679,8 @@ function wire() {
     const smoothing = number("smooth");
     const contours = traceContours(data, width, height, number("threshold"), smoothing);
     if (!contours.length) throw new Error("Keine dunklen Konturen erkannt. Passe die Schwarzschwelle an.");
-    const fit = fitImage(draft.width, draft.height, width, height);
+    const placement = templateFit();
+    const fit = { ...placement, unit: placement.width / width, unitY: placement.height / height };
     const path = pathObject("Vektorisierte Vorlage");
     path.parts = contours.map(points => roundedContour(points, fit, smoothing));
     path.stroke = 0;

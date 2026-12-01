@@ -21,7 +21,7 @@ export function pathData(parts) {
 }
 
 export function roundedContour(points, fit, smoothing) {
-  const pointsInMm = points.map(([x, y]) => [fit.x + x * fit.unit, fit.y + y * fit.unit]);
+  const pointsInMm = points.map(([x, y]) => [fit.x + x * fit.unit, fit.y + y * (fit.unitY ?? fit.unit)]);
   const nodes = [];
   for (let i = 0; i < pointsInMm.length; i++) {
     const [x, y] = pointsInMm[i];
