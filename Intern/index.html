@@ -61,6 +61,19 @@
 #commission .commission-gross{color:#e9c477}#commission .commission-fee{color:#ffad69}#commission .commission-net{color:#a9d6ee}#commission .commission-profit{color:#8bd6a4}#commission .commission-profit:has(h3[data-negative="true"]){color:#ff9090}
 #commission .commission-results>small{font:400 .78rem/1.5 system-ui,sans-serif;opacity:.8}
 #commissionError:empty{display:none}#commissionError{color:#ff9090}
+</style><style>
+#bwaTable{display:grid;gap:12px;overflow:visible}
+#bwaTable .bwa-year-card{border:1px solid rgba(200,165,99,.35);border-radius:14px;background:rgba(25,18,12,.45);min-width:0;overflow:hidden}
+#bwaTable .bwa-year-card summary{display:flex;align-items:center;gap:12px;padding:15px;cursor:pointer;list-style:none;color:#e9c477}
+#bwaTable .bwa-year-card summary::-webkit-details-marker{display:none}
+#bwaTable .bwa-year-card summary::before{content:"▸";font-size:1.2em}
+#bwaTable .bwa-year-card[open] summary::before{content:"▾"}
+#bwaTable .bwa-year-title{flex:1;font-weight:700;font-size:1.15rem}
+#bwaTable .bwa-year-title small{display:block;font-size:.75rem;font-weight:400;color:#c5b9a6}
+#bwaTable .bwa-year-result{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+#bwaTable .bwa-year-scroll{overflow-x:auto;border-top:1px solid rgba(200,165,99,.22);padding:0 10px 10px}
+#bwaTable .bwa-year-scroll table{width:100%;min-width:590px}
+#bwaTable .positive{color:#8bd6a4}#bwaTable .negative{color:#ff9090}
 </style></head>
 <body>
 <div id="authGate" class="auth-gate auth-pending">
@@ -1384,6 +1397,6 @@
 #bwa .bwa-breakdown .bwa-detail{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(176,141,87,.15)}
 @media(max-width:760px){#bwa .bwa-layout{grid-template-columns:minmax(0,1fr)}#bwa .bwa-wide,#bwa .bwa-disclaimer{grid-column:auto}}
 </style>
-<script defer src="js/bwa.js?v=7.0"></script>
+<script defer src="js/bwa.js?v=7.1"></script>
 </body>
 </html>
