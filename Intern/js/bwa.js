@@ -45,9 +45,17 @@ $("bwaProfit").className=sum("profit")<0?"negative":"positive";
 if(selected==="all")$("bwaBreakdown").innerHTML='<p class="bwa-hint">'+chosen.length+' Monat(e) im ausgewählten Zeitraum. Wähle einen Monat für die Kostenaufstellung.</p>';
 else{const x=chosen[0];const details=Object.entries(costNames).filter(([code])=>Number(x?.amounts?.[code]||0)!==0).map(([code,name])=>'<div class="bwa-detail"><span>'+escape(name)+'</span><strong>'+euro(Math.abs(Number(x.amounts[code])))+'</strong></div>').join("");$("bwaBreakdown").innerHTML='<h4>Kostenaufstellung – '+escape(monthName(selected))+'</h4>'+(details||'<p>Keine Kostenpositionen vorhanden.</p>');}
 if(!entries.length){$("bwaTable").textContent="Noch keine BWA eingelesen.";return}
-let totals={revenue:0,material:0,costs:0,profit:0};
-const rows=yearEntries.map(x=>{for(const k of Object.keys(totals))totals[k]+=Number(x[k]||0);return '<tr data-bwa-month="'+escape(x.month)+'" class="'+(selected===x.month?"bwa-selected":"")+'"><td>'+escape(monthName(x.month))+'</td><td>'+euro(x.revenue)+'</td><td>'+euro(Math.abs(x.material))+'</td><td>'+euro(Math.abs(x.costs))+'</td><td><strong>'+euro(x.profit)+'</strong></td><td><button type="button" class="secondary small" data-bwa-delete="'+escape(x.month)+'">Löschen</button></td></tr>'}).join("");
-$("bwaTable").innerHTML='<table><thead><tr><th>Monat</th><th>Umsatz</th><th>Material</th><th>Weitere Kosten</th><th>Ergebnis</th><th></th></tr></thead><tbody>'+rows+'<tr><th>Summe</th><th>'+euro(totals.revenue)+'</th><th>'+euro(Math.abs(totals.material))+'</th><th>'+euro(Math.abs(totals.costs))+'</th><th>'+euro(totals.profit)+'</th><th></th></tr></tbody></table>';
+const table=$("bwaTable");
+const previous=new Map([...table.querySelectorAll("details[data-bwa-year]")].map(d=>[d.dataset.bwaYear,d.open]));
+const years=[...new Set(entries.map(x=>x.month.slice(0,4)))].sort((a,b)=>b.localeCompare(a));
+const defaultYear=years.includes(String(new Date().getFullYear()))?String(new Date().getFullYear()):years[0];
+table.innerHTML=years.map(year=>{
+ const totals={revenue:0,material:0,costs:0,profit:0};
+ const group=entries.filter(x=>x.month.slice(0,4)===year);
+ const rows=group.map(x=>{for(const k of Object.keys(totals))totals[k]+=Number(x[k]||0);return '<tr data-bwa-month="'+escape(x.month)+'" class="'+(selected===x.month?"bwa-selected":"")+'"><td>'+escape(monthName(x.month))+'</td><td>'+euro(x.revenue)+'</td><td>'+euro(Math.abs(x.material))+'</td><td>'+euro(Math.abs(x.costs))+'</td><td><strong class="'+(Number(x.profit)<0?"negative":"positive")+'">'+euro(x.profit)+'</strong></td><td><button type="button" class="secondary small" data-bwa-delete="'+escape(x.month)+'">Löschen</button></td></tr>'}).join("");
+ const open=previous.has(year)?previous.get(year):year===defaultYear;
+ return '<details class="bwa-year-card" data-bwa-year="'+escape(year)+'"'+(open?' open':'')+'><summary><span class="bwa-year-title">'+escape(year)+' <small>'+group.length+' Monat(e)</small></span><span class="bwa-year-result '+(totals.profit<0?"negative":"positive")+'">'+euro(totals.profit)+'</span></summary><div class="bwa-year-scroll"><table><thead><tr><th>Monat</th><th>Umsatz</th><th>Material</th><th>Weitere Kosten</th><th>Ergebnis</th><th></th></tr></thead><tbody>'+rows+'<tr><th>Jahressumme</th><th>'+euro(totals.revenue)+'</th><th>'+euro(Math.abs(totals.material))+'</th><th>'+euro(Math.abs(totals.costs))+'</th><th class="'+(totals.profit<0?"negative":"positive")+'">'+euro(totals.profit)+'</th><th></th></tr></tbody></table></div></details>';
+}).join("");
 }
 $("bwaYearSelect").addEventListener("change",e=>{selectedYear=e.target.value;selected="all";render()});
 $("bwaMonthSelect").addEventListener("change",e=>{selected=e.target.value;render()});
