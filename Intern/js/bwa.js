@@ -8,7 +8,7 @@ let syncInProgress=false;
 function validMonths(data){return data&&typeof data==="object"&&!Array.isArray(data)?Object.fromEntries(Object.entries(data).filter(([key,v])=>/^\d{4}-\d{2}$/.test(key)&&v&&Number.isFinite(Number(v.profit)))):{}}
 function persistCloud(){if(!cloudReady||!cloudModule)return;notify("Lokal gespeichert. Für geprüfte Cloud-Übertragung auf Jetzt synchronisieren klicken.")}
 function initCloud(){import("./storage.js?v=7.2").then(mod=>{cloudModule=mod;verifiedSync=mod.syncBwaMonthsVerified;document.addEventListener("dla:state-loaded",syncFromCloud);document.addEventListener("dla:security-reset",()=>{cloudReady=false;months={};render();notify("Abgemeldet – Cloud-Daten nicht geladen.")});if(document.getElementById("authGate")?.classList.contains("hidden"))syncFromCloud()}).catch(e=>notify("Cloud-Anbindung konnte nicht geladen werden: "+e.message,true))}
-function syncFromCloud(){if(!cloudModule)return;cloudReady=true;const remote=validMonths(cloudModule.state.bwaMonths);const local=validMonths(months);const keys=Object.keys(remote);if(keys.length){months={...remote,...local};try{localStorage.setItem(KEY,JSON.stringify(months))}catch{};render();notify("Monatsdaten aus Supabase geladen.");const missing=Object.keys(local).filter(k=>!remote[k]);if(missing.length)notify("Cloud-Daten geladen; "+missing.length+" lokale Monat(e) müssen noch synchronisiert werden.")}else if(Object.keys(local).length){months=local;render();notify("Lokale Monatsdaten vorhanden. Bitte Jetzt synchronisieren klicken.")}else{months={};render();notify("Cloud-Synchronisierung bereit.")}}
+function syncFromCloud(){if(!cloudModule)return;cloudReady=true;const remote=validMonths(cloudModule.state.bwaMonths);const local=validMonths(months);const keys=Object.keys(remote);if(keys.length){months={...remote};for(const [key,value] of Object.entries(local)){if(!remote[key]||Date.parse(value.updated||'')>Date.parse(remote[key].updated||''))months[key]=value;}try{localStorage.setItem(KEY,JSON.stringify(months))}catch{};render();notify("Monatsdaten aus Supabase geladen.");const missing=Object.keys(local).filter(k=>!remote[k]);if(missing.length)notify("Cloud-Daten geladen; "+missing.length+" lokale Monat(e) müssen noch synchronisiert werden.")}else if(Object.keys(local).length){months=local;render();notify("Lokale Monatsdaten vorhanden. Bitte Jetzt synchronisieren klicken.")}else{months={};render();notify("Cloud-Synchronisierung bereit.")}}
 
 try{months=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch{months={}}
 function notify(s,error=false){$("bwaMessage").textContent=s;$("bwaMessage").style.color=error?"#ef8c8c":""}
@@ -74,9 +74,19 @@ const text=lines.join("\n");const match=text.match(/(\d{2})\.(\d{2})\.(20\d{2})\
 if(!match)throw Error("Monatszeitraum nicht erkannt");
 const month=match.length===7?match[3]+"-"+match[2]:match[1]+"-"+match[2];
 if(match.length===7&&(match[2]!==match[5]||match[3]!==match[6])||match.length===5&&(match[1]!==match[3]||match[2]!==match[4]))throw Error("Nur einzelne volle Monats-BWAs importieren");
-const codes={};for(const line of lines){const m=line.match(/^\s*(\d{4})\s+.+?\s+(-?[\d.]+(?:,\d{1,2})?)\s*$/);if(m&&["1020","1051","1060","1240","1280","1380"].includes(m[1]))codes[m[1]]=amount(m[2])}
-if(!Number.isFinite(codes["1380"])||!Number.isFinite(codes["1051"]))throw Error("BWA-Positionen 1051/1380 nicht erkannt. Bitte PDF prüfen.");
-const revenue=codes["1020"]??codes["1051"],material=Math.abs(codes["1060"]||0),profit=codes["1380"],costs=Math.round((revenue-material-profit)*100)/100;
+const codes={};
+const wanted=new Set(["1020","1040","1045","1051","1060","1080","1090","1092","1280","1300","1320","1330","1340","1345","1355","1380",...Object.keys(costNames)]);
+for(const line of lines){
+ const m=line.match(/^\s*(\d{4})\s+.+?\s+(-?[\d.]+(?:,\d{1,2})?)\s*$/);
+ if(!m||!wanted.has(m[1]))continue;
+ const n=amount(m[2]);
+ if(Object.hasOwn(codes,m[1])&&codes[m[1]]!==n)throw Error("Widersprüchliche BWA-Zeile "+m[1]);
+ codes[m[1]]=n;
+}
+for(const k of ["1020","1051","1060","1280","1300","1380"])if(!Number.isFinite(codes[k]))throw Error("BWA-Zeile "+k+" fehlt – kein Import.");
+const revenue=codes["1020"],material=-codes["1060"],profit=codes["1380"],costs=-codes["1280"];
+if(Math.abs(revenue-material-costs-profit)>0.01)throw Error("BWA-Ergebnis stimmt nicht mit Umsatz, Material und Kosten überein. Bitte Sonderpositionen oder Rundung manuell prüfen.");
+
 return {month,filename:file.name,revenue,material,costs,profit,amounts:codes,updated:new Date().toISOString()}
 }
 $("bwaPdf").addEventListener("change",async e=>{const files=[...e.target.files];for(const file of files){try{const data=await parsePdf(file);if(months[data.month]&&!confirm(data.month+" ist bereits vorhanden. Überschreiben?"))continue;months[data.month]=data;save();render();notify(file.name+": "+euro(data.profit)+" Ergebnis eingelesen.")}catch(err){notify(file.name+": "+err.message,true)}}e.target.value=""});
