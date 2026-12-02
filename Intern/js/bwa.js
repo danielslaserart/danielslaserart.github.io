@@ -40,13 +40,12 @@ filterControls(entries);
 const yearEntries=entries.filter(x=>selectedYear==="all"||x.month.startsWith(selectedYear+"-"));
 const chosen=selected==="all"?yearEntries:yearEntries.filter(x=>x.month===selected);
 const sum=k=>chosen.reduce((n,x)=>n+Number(x[k]||0),0);
-for(const [id,k] of [["bwaRevenue","revenue"],["bwaMaterial","material"],["bwaCosts","costs"],["bwaProfit","profit"]])$(id).textContent=euro(k==="costs"?Math.abs(sum(k)):sum(k));
-$("bwaProfit").className=sum("profit")<0?"negative":"positive";
+for(const [id,k] of [["bwaRevenue","revenue"],["bwaMaterial","material"],["bwaCosts","costs"],["bwaProfit","profit"]]){const n=(k==="costs"||k==="material")?-sum(k):sum(k);$(id).textContent=euro(n===0?0:n);$(id).className=n<0?"negative":n>0?"positive":"bwa-zero";}
 if(selected==="all")$("bwaBreakdown").innerHTML='<p class="bwa-hint">'+chosen.length+' Monat(e) im ausgewählten Zeitraum. Wähle einen Monat für die Kostenaufstellung.</p>';
 else{const x=chosen[0];const details=Object.entries(costNames).filter(([code])=>Number(x?.amounts?.[code]||0)!==0).map(([code,name])=>'<div class="bwa-detail"><span>'+escape(name)+'</span><strong>'+euro(Math.abs(Number(x.amounts[code])))+'</strong></div>').join("");$("bwaBreakdown").innerHTML='<h4>Kostenaufstellung – '+escape(monthName(selected))+'</h4>'+(details||'<p>Keine Kostenpositionen vorhanden.</p>');}
 if(!entries.length){$("bwaTable").textContent="Noch keine BWA eingelesen.";return}
 const table=$("bwaTable");
-const signedMoney=value=>{const n=Number(value||0);return '<span class="'+(n<0?"negative":n>0?"positive":"bwa-zero")+'">'+euro(n)+'</span>';};
+const signedMoney=value=>{const n=Number(value||0)||0;return '<span class="'+(n<0?"negative":n>0?"positive":"bwa-zero")+'">'+euro(n)+'</span>';};
 const previous=new Map([...table.querySelectorAll("details[data-bwa-year]")].map(d=>[d.dataset.bwaYear,d.open]));
 const years=[...new Set(entries.map(x=>x.month.slice(0,4)))].sort((a,b)=>b.localeCompare(a));
 const defaultYear=years.includes(String(new Date().getFullYear()))?String(new Date().getFullYear()):years[0];
