@@ -74,6 +74,18 @@
 #bwaTable .bwa-year-scroll{overflow-x:auto;border-top:1px solid rgba(200,165,99,.22);padding:0 10px 10px}
 #bwaTable .bwa-year-scroll table{width:100%;min-width:590px}
 #bwaTable .bwa-zero{color:inherit}#bwaTable .positive{color:#8bd6a4}#bwaTable .negative{color:#ff9090}
+</style><style>
+#bwa .bwa-metrics strong.positive{color:#8bd6a4!important}
+#bwa .bwa-metrics strong.negative{color:#ff9090!important}
+#bwa .bwa-metrics strong.bwa-zero{color:inherit}
+@media(max-width:700px){
+#bwaTable .bwa-year-scroll{overflow-x:visible;padding:0 8px 8px}
+#bwaTable .bwa-year-scroll table{min-width:0!important;width:100%;table-layout:fixed}
+#bwaTable .bwa-year-scroll tr>:nth-child(2),#bwaTable .bwa-year-scroll tr>:nth-child(3),#bwaTable .bwa-year-scroll tr>:nth-child(4),#bwaTable .bwa-year-scroll tr>:nth-child(6){display:none}
+#bwaTable .bwa-year-scroll tr>:first-child{width:55%;text-align:left;white-space:normal}
+#bwaTable .bwa-year-scroll tr>:nth-child(5){width:45%;text-align:right;white-space:nowrap}
+#bwaTable .bwa-year-scroll th,#bwaTable .bwa-year-scroll td{padding:12px 6px;font-size:.9rem}
+}
 </style></head>
 <body>
 <div id="authGate" class="auth-gate auth-pending">
@@ -1397,6 +1409,6 @@
 #bwa .bwa-breakdown .bwa-detail{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(176,141,87,.15)}
 @media(max-width:760px){#bwa .bwa-layout{grid-template-columns:minmax(0,1fr)}#bwa .bwa-wide,#bwa .bwa-disclaimer{grid-column:auto}}
 </style>
-<script defer src="js/bwa.js?v=7.2"></script>
+<script defer src="js/bwa.js?v=7.3"></script>
 </body>
 </html>
