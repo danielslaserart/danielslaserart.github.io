@@ -68,8 +68,11 @@ export function projectPositions(project={},includeLegacy=true){
 
 export function positionTotals(project={}){
   const positions=projectPositions(project,false);const totals=positions.reduce((sum,p)=>{sum.material+=p.materialCost;sum.machine+=p.machineCost;sum.work+=p.workCost;sum.other+=p.otherCost;return sum;},{material:0,machine:0,work:0,other:0});
-  totals.work+=clamp(project.manualWorkCost);
-  if(totals.work<=0){
+  // Current positions and explicit manual costs (including zero) are authoritative.
+  // Saved calculation results are only a fallback for legacy projects without either.
+  const hasCurrentWorkData=Array.isArray(project.positions)||project.manualWorkCost!=null||project.manualWorkMinutes!=null;
+  totals.work+=project.manualWorkMinutes!=null&&clamp(project.manualWorkMinutes)===0?0:clamp(project.manualWorkCost);
+  if(!hasCurrentWorkData){
     const fields=project.fields||{},snapshot=project.calculationSnapshot||{},results=snapshot.results||{};
     const workMinutes=[fields.workMinutes,snapshot.fields?.workMinutes].map(clamp).find(value=>value>0)||0;
     const hourlyRate=[fields.hourlyRate,snapshot.fields?.hourlyRate].map(clamp).find(value=>value>0)||0;
