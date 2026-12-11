@@ -301,7 +301,9 @@ const electronicsPresets={
  psu15:{name:"Steckernetzteil 15 V / 1 A, DC",category:"Netzteile & Stromversorgung",price:10.95,quantity:1,unit:"Stück",note:"Amazon; genauen Stecker und Polarität am gekauften Netzteil prüfen. Preis aus früherer Produktauswahl."},
  psu12:{name:"Steckernetzteil 12 V / 1 A, DC (vergleichbar)",category:"Netzteile & Stromversorgung",price:0,quantity:1,unit:"Stück",note:"Vergleichsartikel, noch kein konkreter Kaufpreis. Steckergröße, Polarität und Sicherheitskennzeichnung vor Kauf prüfen."},
  r47:{name:"Widerstand 47 Ω / 1 W",category:"Widerstände",price:3.99,quantity:10,unit:"Stück",note:"Amazon; 10er-Set als früheres Preisbeispiel. Belastbarkeit 1 W beachten."},
- r30:{name:"Widerstand 30 Ω",category:"Widerstände",price:0,quantity:1,unit:"Stück",note:"Amazon; Widerstandswert 30 Ohm, nicht 30 Stück. Preis und Belastbarkeit noch prüfen."}
+ r30:{name:"Widerstand 30 Ω",category:"Widerstände",price:0,quantity:1,unit:"Stück",note:"Amazon; Widerstandswert 30 Ohm, nicht 30 Stück. Preis und Belastbarkeit noch prüfen."},
+ batterybox:{name:"Happyyami AA-Batteriebox transparent mit Schalter",category:"Batterien & Akkus",price:16.29,quantity:10,unit:"Stück",note:"Amazon; 10er-Pack, transparenter Batteriehalter mit Schalter. Anzahl AA-Zellen nicht angegeben."},
+ cable2:{name:"Urcianow Kabel 2-adrig 0,2 mm² / 24 AWG schwarz, verzinnt",category:"Kabel & Steckverbinder",price:9.49,quantity:10,unit:"m",note:"Amazon; 10 m, schwarzes PVC, verzinntes Kupfer."}
 };
 // Einmaliger Import in den angemeldeten Datenbestand; vorhandene Materialien niemals überschreiben.
 $("electronicsMaterialImportBtn")?.addEventListener("click",async()=>{
@@ -312,7 +314,7 @@ $("electronicsMaterialImportBtn")?.addEventListener("click",async()=>{
  if(!await appConfirm(missing.length+" Elektronikmaterialien als neue Einträge speichern? Unbekannter Lagerbestand wird mit 0 angesetzt; vorhandene Materialien bleiben unverändert.","Elektronikmaterialien importieren","Materialien speichern"))return;
  for(const [key,p] of missing){
   const perPiece=p.price>0?p.price/p.quantity:0;
-  const length=key==="cob";
+  const length=p.unit==="m";
   state.materials.push({
    id:uid(),name:p.name,area:"Elektronik",category:p.category,
    useCategory:"accessory",suitableActivities:["assemble","material","other"],
@@ -342,6 +344,18 @@ $("electronicsMaterialPresetBtn")?.addEventListener("click",()=>{
  $("materialQuantity").value=preset.quantity;
  if([...$("materialUnit").options].some(o=>o.value===preset.unit))$("materialUnit").value=preset.unit;
  $("materialNote").value=preset.note;
+ $("materialSupplier").value="Amazon";
+ $("materialMainRole").checked=false;
+ $("materialConsumableRole").checked=true;
+ $("materialWorkshopUnit").value=preset.unit==="m"?"cm":"Stück";
+ $("materialWorkshopUnitAmount").value=preset.unit==="m"?0.01:1;
+ const categorySelect=$("materialConsumableCategory");
+ if(![...categorySelect.options].some(o=>o.value===preset.category))categorySelect.add(new Option(preset.category,preset.category));
+ categorySelect.value=preset.category;
+ document.querySelectorAll("[data-material-activity]").forEach(cb=>cb.checked=["assemble","material","other"].includes(cb.value));
+ document.querySelectorAll("[data-consumable-module]").forEach(cb=>cb.checked=true);
+ ["consumptionSmall","consumptionMedium","consumptionLarge"].forEach(id=>$(id).value="1");
+ toggleConsumableFields();
  $("materialPrice").dispatchEvent(new Event("input"));
 });
 export function renderMaterials(){
