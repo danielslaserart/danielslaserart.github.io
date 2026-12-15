@@ -1196,3 +1196,17 @@ textarea:focus{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(201,151,69,.1
 #customers .crm-invoice-count small{font-size:.77rem;line-height:1.3}
 #customers .crm-invoice-count b{font-size:1.05rem}
 @media(max-width:650px){#customers .customer-project-count-inline{grid-column:1/-1;flex-direction:row;gap:14px;flex-wrap:wrap;font-size:.85rem}#customers .crm-invoice-count{min-width:95px}}
+
+#customerList{container-type:inline-size}
+#customerList .customer-row{padding:16px 18px;gap:20px;align-items:center}
+#customerList .customer-row-open{width:100%;min-width:0;grid-template-columns:minmax(0,1fr) minmax(110px,22%) max-content;gap:20px;align-items:center}
+#customerList .customer-row-main{min-width:0;overflow-wrap:anywhere}
+#customerList .customer-project-count-inline{display:flex;grid-column:auto;flex-direction:column;gap:4px;align-items:flex-start;font-size:.94rem}
+#customerList .customer-project-count-inline span{white-space:nowrap;overflow-wrap:normal}
+#customerList .customer-project-count{align-self:center;border:1px solid #b08d5780;border-radius:10px;padding:10px 14px;background:#b08d571a;color:var(--gold2);white-space:nowrap;cursor:pointer}
+#customerList .customer-project-count:hover{background:#b08d5738}
+@container(max-width:680px){
+ #customerList .customer-row{grid-template-columns:1fr;padding:12px;gap:10px}
+ #customerList .customer-row-open{grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ #customerList .customer-project-count-inline{grid-column:1/-1;flex-direction:row;gap:14px;flex-wrap:wrap}
+}
