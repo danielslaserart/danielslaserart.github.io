@@ -51,7 +51,7 @@ function reconcile(){
   }
   rows.push({...remote,kind:"new",localId:null,changes:[]});
  }
- const unmatched=local.filter(c=>!taken.has(String(c.id))).map(c=>{
+ const unmatched=local.filter(c=>!taken.has(String(c.id))&&!isPaymentProvider(c)&&!["lieferant","kein_kunde"].includes(String(c.classification||"").toLowerCase())).map(c=>{
   const ambiguous=rows.some(r=>r.kind==="review"&&local.some(x=>String(x.id)===String(c.id)&&compareOne(r,x)!=="none"));
   return {...c,matchState:ambiguous?"unbestätigte Zuordnung":"nur im Kalkulator"};
  });
