@@ -451,6 +451,13 @@ async function saveMonitoringSnapshot(client,payload){
   },{onConflict:"user_id"});
   if(error)throw error;
 }
+export async function getPapierkramImportClient(){
+  if(!canWriteCloud())throw new Error("Bitte zunächst vollständig im Kalkulator anmelden und Cloud-Daten laden.");
+  const client=await createSupabaseClient();
+  const {data:{session},error}=await client.auth.getSession();
+  if(error||!session?.access_token)throw new Error("Keine gültige Supabase-Sitzung.");
+  return client;
+}
 export async function flushCloudSave(){
   if(!canWriteCloud())return null;
   clearTimeout(saveTimer);
