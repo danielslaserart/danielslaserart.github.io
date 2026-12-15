@@ -5,6 +5,7 @@ let candidates=[];
 const el=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
 const key=v=>String(v??"").trim().toLocaleLowerCase("de-DE").replace(/\s+/g," ");
+const isPaymentProvider=c=>/^(?:c24(?:\s|\b)|paypal(?:\s|\b|\())/i.test(String(c.companyName||"").trim());
 const status=(msg,err=false)=>{el("papierkramImportStatus").textContent=msg;el("papierkramImportStatus").style.color=err?"#ff9999":""};
 const relation=(a,b)=>{
  if(b.papierkramId&&String(a.papierkramId)===String(b.papierkramId))return "duplicate";
@@ -16,12 +17,12 @@ function preview(){
  const box=el("papierkramImportPreview"),existing=state.customers||[];
  candidates=candidates.map(c=>{
   const result=existing.map(e=>relation(c,e));
-  return {...c,status:result.includes("duplicate")?"duplicate":result.includes("review")?"review":["lieferant","kein_kunde"].includes(c.classification)?"supplier":c.classification==="kunde"||c.classification==="beides"?"new":"review"};
+  return {...c,status:isPaymentProvider(c)?"service":result.includes("duplicate")?"duplicate":result.includes("review")?"review":["lieferant","kein_kunde"].includes(c.classification)?"supplier":c.classification==="kunde"||c.classification==="beides"?"new":"review"};
  });
  const count=s=>candidates.filter(c=>c.status===s).length;
- status(count("new")+" neue · "+count("duplicate")+" vorhanden · "+count("review")+" prüfen · "+count("supplier")+" Lieferanten");
+ status(count("new")+" neue · "+count("duplicate")+" vorhanden · "+count("review")+" prüfen · "+count("supplier")+" Lieferanten · "+count("service")+" Zahlungsdienstleister");
  box.innerHTML='<div class="pk-toolbar"><button type="button" class="secondary small" id="pkAll">Neue auswählen</button><button type="button" class="secondary small" id="pkNone">Alle abwählen</button></div><div class="pk-list">'+candidates.map(c=>
- '<div class="pk-row"><input type="checkbox" class="pkChoice" aria-label="'+esc(c.companyName)+' auswählen" value="'+esc(c.papierkramId)+'" '+(c.status==="new"?"checked":"")+' '+(["supplier","duplicate"].includes(c.status)?"disabled":"")+'><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc([c.street,[c.postalCode,c.city].filter(Boolean).join(" "),c.email].filter(Boolean).join(" · ")||"Keine weiteren Kontaktdaten")+'</div></div><span class="pk-status pk-status-'+esc(c.status)+'">'+esc(({new:"Neu",duplicate:"Vorhanden",review:"Prüfen",supplier:"Lieferant"})[c.status])+'</span></div>'
+ '<div class="pk-row"><input type="checkbox" class="pkChoice" aria-label="'+esc(c.companyName)+' auswählen" value="'+esc(c.papierkramId)+'" '+(c.status==="new"?"checked":"")+' '+(["supplier","duplicate","service"].includes(c.status)?"disabled":"")+'><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc([c.street,[c.postalCode,c.city].filter(Boolean).join(" "),c.email].filter(Boolean).join(" · ")||"Keine weiteren Kontaktdaten")+'</div></div><span class="pk-status pk-status-'+esc(c.status)+'">'+esc(({new:"Neu",duplicate:"Vorhanden",review:"Prüfen",supplier:"Lieferant",service:"Zahlungsdienstleister"})[c.status])+'</span></div>'
  ).join("")+'</div><p class="tool-intro">„Prüfen“ ist nicht vorausgewählt. Bestehende Datensätze werden niemals überschrieben.</p><button class="primary" type="button" id="pkConfirm">Ausgewählte Kunden übernehmen</button>';
  el("pkAll").onclick=()=>box.querySelectorAll(".pkChoice").forEach(x=>x.checked=candidates.some(c=>c.papierkramId===x.value&&c.status==="new"));
  el("pkNone").onclick=()=>box.querySelectorAll(".pkChoice").forEach(x=>x.checked=false);
@@ -29,6 +30,7 @@ function preview(){
   const selected=new Set([...box.querySelectorAll(".pkChoice:checked")].map(x=>x.value));
   const rows=candidates.filter(c=>selected.has(c.papierkramId));
   if(!rows.length){status("Keine Kunden ausgewählt.",true);return}
+  if(rows.some(c=>isPaymentProvider(c)))throw Error("Zahlungsdienstleister dürfen nicht als Kunden übernommen werden.");
   if(rows.some(c=>c.status==="review")&&!confirm("Mögliche Dubletten ausgewählt. Sind diese Kunden wirklich neu?"))return;
   if(!confirm(rows.length+" neue Kundenakten aus Papierkram übernehmen?"))return;
   const btn=el("pkConfirm");btn.disabled=true;
