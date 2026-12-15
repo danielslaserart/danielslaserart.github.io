@@ -30,7 +30,7 @@ function preview(){
   const selected=new Set([...box.querySelectorAll(".pkChoice:checked")].map(x=>x.value));
   const rows=candidates.filter(c=>selected.has(c.papierkramId));
   if(!rows.length){status("Keine Kunden ausgewählt.",true);return}
-  if(rows.some(c=>isPaymentProvider(c)))throw Error("Zahlungsdienstleister dürfen nicht als Kunden übernommen werden.");
+  if(rows.some(c=>isPaymentProvider(c))){status("C24 und PayPal werden nicht als Kunden importiert.",true);return;}
   if(rows.some(c=>c.status==="review")&&!confirm("Mögliche Dubletten ausgewählt. Sind diese Kunden wirklich neu?"))return;
   if(!confirm(rows.length+" neue Kundenakten aus Papierkram übernehmen?"))return;
   const btn=el("pkConfirm");btn.disabled=true;
