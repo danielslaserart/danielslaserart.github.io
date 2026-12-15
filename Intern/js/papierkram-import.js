@@ -65,7 +65,7 @@ function render(){
  const count=kind=>rows.filter(r=>r.kind===kind).length;
  status(count("new")+" neue · "+count("update")+" zu ergänzen · "+count("same")+" aktuell · "+count("review")+" prüfen · "+unmatched.length+" nur im Kalkulator/ungeklärt");
  const box=el("papierkramImportPreview");
- const groups=[["update","Fehlende Angaben ergänzen"],["new","Neue Kunden übernehmen"],["review","Unklare Zuordnung – manuell prüfen"],["same","Bereits vollständig / unverändert"],["supplier","Lieferanten"],["payment","Zahlungsdienstleister"]];
+ const groups=[["update","Fehlende Angaben ergänzen"],["new","Neue Kunden übernehmen"],["review","Unklare Zuordnung – manuell prüfen"],["same","Bereits vollständig / unverändert"]];
  let html='<div class="pk-toolbar"><button type="button" class="secondary small" id="pkSelectSuggested">Neue und Ergänzungen auswählen</button><button type="button" class="secondary small" id="pkSelectNone">Alle abwählen</button></div>';
  for(const [kind,title] of groups){
   const items=rows.filter(r=>r.kind===kind);
