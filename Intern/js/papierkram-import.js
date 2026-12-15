@@ -60,8 +60,7 @@ function reconcile(){
    const additions=missingPersons(remote,existing);
    if(additions.length)changes.push({field:"contactPersons",value:additions});
    const invoiceTotal=invoiceNumber(remote);
-   if(invoiceTotal!==null&&existing.papierkramInvoiceCount!==invoiceTotal)changes.push({field:"papierkramInvoiceCount",value:invoiceTotal});
-   if(invoiceTotal!==null&&remote.invoiceCountCheckedAt&&existing.papierkramInvoiceCheckedAt!==remote.invoiceCountCheckedAt)changes.push({field:"papierkramInvoiceCheckedAt",value:remote.invoiceCountCheckedAt});
+   if(invoiceTotal!==null&&existing.papierkramInvoiceCount!==invoiceTotal){changes.push({field:"papierkramInvoiceCount",value:invoiceTotal});if(remote.invoiceCountCheckedAt)changes.push({field:"papierkramInvoiceCheckedAt",value:remote.invoiceCountCheckedAt});}
 
 
    const alias=confirmedAlias(remote,existing);
