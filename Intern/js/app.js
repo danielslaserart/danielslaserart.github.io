@@ -11,7 +11,7 @@ import { applyDesignDefaults, renderDesignStatistics } from "./design.js?v=7.2";
 import { initializeProcessingProfiles, renderProcessingProfileManager, renderCalculatorProfiles, renderMotifProfiles } from "./processing-profiles.js?v=7.2";
 import { initializeWorkshopAnalysis, renderWorkshopAnalysis } from "./workshop-analysis.js?v=7.2";
 import { initializeCustomers, renderCustomers } from "./customers.js?v=7.2";
-import { initializePapierkramImport } from "./papierkram-import.js?v=2.3";
+import { initializePapierkramImport } from "./papierkram-import.js?v=2.4";
 import "./position-profile-fix.js?v=7.2";
 
 // Zahlen lassen sich auf Mobilgeräten direkt überschreiben: Beim Antippen wird
