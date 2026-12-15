@@ -108,7 +108,7 @@ async function importSelected(){
  if(!chosen.length){status("Keine Änderungen ausgewählt.",true);return;}
  const adds=chosen.filter(x=>x.kind==="new").length,updates=chosen.filter(x=>x.kind==="update").length;
  const renamed=chosen.flatMap(x=>x.changes||[]).filter(c=>c.field==="companyName"&&c.confirmedAlias);
- if(!confirm(adds+" neue Kunden anlegen und bei "+updates+" bestehenden Kunden Angaben ergänzen?"+(renamed.length?"\\nDavon "+renamed.length+" bestätigte Namenskorrekturen: "+renamed.map(c=>c.oldValue+" → "+c.value).join("; "):"")))return;
+ if(!confirm(adds+" neue Kunden anlegen und bei "+updates+" bestehenden Kunden Angaben ergänzen?"+(renamed.length?"\nDavon "+renamed.length+" bestätigte Namenskorrekturen: "+renamed.map(c=>c.oldValue+" → "+c.value).join("; "):"")))return;
  const button=el("pkConfirm");button.disabled=true;
  const previous=structuredClone(state.customers||[]);
  try{
