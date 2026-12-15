@@ -12,6 +12,14 @@ const isPaymentProvider=c=>/^(?:c24(?:\s|\b)|paypal(?:\s|\b|\())/i.test(txt(c.co
 const ignore=c=>isPaymentProvider(c)||["lieferant","kein_kunde"].includes(c.classification);
 const fieldNames={companyName:"Kundenname",contactPerson:"Ansprechpartner",street:"Straße",postalCode:"PLZ",city:"Ort",email:"E-Mail",phone:"Telefon",papierkramCustomerNumber:"Papierkram-Kundennummer"};
 const fields=["contactPerson","street","postalCode","city","email","phone","papierkramCustomerNumber"];
+// Confirmed by the owner from Papierkram screenshots. Restricted by exact display name AND customer number.
+const confirmedAliases=[
+ {local:"dhs gmbh",remote:"dhs gmbh · dachdeckerei",number:"K-00022",rename:false},
+ {local:"spranger gmbh",remote:"autohaus spranger gmbh",number:"K-00016",rename:true},
+ {local:"katja kempf",remote:"katja balcar",number:"K-00029",rename:true},
+ {local:"arnold marek",remote:"marek arnold",number:"K-00025",rename:true}
+];
+const confirmedAlias=(remote,local)=>confirmedAliases.find(a=>key(a.local)===key(local.companyName)&&key(a.remote)===key(remote.companyName)&&key(a.number)===key(remote.customerNumber));
 const status=(message,error=false)=>{const box=el("papierkramImportStatus");if(box){box.textContent=message;box.style.color=error?"#ff9999":"";}};
 
 // Match confidently by persistent ID, otherwise by unique name and compatible address.
@@ -19,12 +27,11 @@ const status=(message,error=false)=>{const box=el("papierkramImportStatus");if(b
 function compareOne(remote,local){
  if(nonempty(local.papierkramId)&&txt(local.papierkramId)===txt(remote.papierkramId))return "exact";
  const sameName=key(remote.companyName)&&key(remote.companyName)===key(local.companyName);
- // Von Daniel bestätigte Alias-Bezeichnung: Kurzname in CRM, Name mit Branche in Papierkram.
- // Kein generelles Prefix-Matching, um andere Firmen nicht fälschlich zusammenzuführen.
- const dhsAlias=key(local.companyName)==="dhs gmbh"&&/^dhs\s+gmbh\s*[·|–-]\s*dachdeckerei\s*$/i.test(txt(remote.companyName));
+ const knownAlias=confirmedAlias(remote,local);
+ if(nonempty(local.papierkramId)&&txt(local.papierkramId)!==txt(remote.papierkramId))return "none";
  const zipConflict=nonempty(remote.postalCode)&&nonempty(local.postalCode)&&key(remote.postalCode)!==key(local.postalCode);
  const streetConflict=nonempty(remote.street)&&nonempty(local.street)&&key(remote.street)!==key(local.street);
- if(sameName||dhsAlias)return zipConflict||streetConflict?"possible":"exact";
+ if(sameName||knownAlias)return zipConflict||streetConflict?"possible":"exact";
  if(nonempty(remote.email)&&nonempty(local.email)&&key(remote.email)===key(local.email))return "possible";
  return "none";
 }
@@ -43,6 +50,8 @@ function reconcile(){
    const changes=fields.filter(f=>!nonempty(existing[f])&&nonempty(f==="papierkramCustomerNumber"?remote.customerNumber:remote[f]))
      .map(f=>({field:f,value:txt(f==="papierkramCustomerNumber"?remote.customerNumber:remote[f])}));
    if(!nonempty(existing.papierkramId))changes.unshift({field:"papierkramId",value:txt(remote.papierkramId)});
+   const alias=confirmedAlias(remote,existing);
+   if(alias?.rename&&key(existing.companyName)!==key(remote.companyName))changes.push({field:"companyName",oldValue:txt(existing.companyName),value:txt(remote.companyName),confirmedAlias:true});
    rows.push({...remote,kind:changes.length?"update":"same",localId:String(existing.id),changes});continue;
   }
   if(strict.length||possible.length){
@@ -86,7 +95,7 @@ function render(){
  for(const c of unmatched)html+='<div class="pk-row"><span class="pk-blank">•</span><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc(address(c))+'</div></div><span class="pk-status pk-status-review">'+esc(c.matchState)+'</span></div>';
  html+=unmatched.length?"":"<p class='pk-help'>Alle vorhandenen Kunden konnten eindeutig zugeordnet werden.</p>";
  html+='</div></details>';
- html+='<p class="pk-help">Bestehende Namen, Adressen, Kontaktdaten, Warnungen, Projekte und interne Einstellungen werden nicht überschrieben. Ergänzt werden nur leere Felder. Unklare Zuordnungen bleiben unberührt.</p>';
+ html+='<p class="pk-help">Bestehende Angaben, Projekte, Warnungen und interne Einstellungen bleiben erhalten. Nur leere Felder werden ergänzt. Die ausdrücklich bestätigten Namenskorrekturen (Spranger, Katja und Arnold) werden vor dem Speichern angezeigt und erst nach Bestätigung übernommen. Unklare Zuordnungen bleiben unberührt.</p>';
  html+='<button type="button" class="primary" id="pkConfirm">Ausgewählte Änderungen übernehmen</button>';
  box.innerHTML=html;
  el("pkSelectSuggested").onclick=()=>box.querySelectorAll(".pkChoice:not(:disabled)").forEach(x=>x.checked=true);
@@ -98,7 +107,8 @@ async function importSelected(){
  const chosen=comparison.rows.filter(r=>selected.has(r.papierkramId)&&["new","update"].includes(r.kind));
  if(!chosen.length){status("Keine Änderungen ausgewählt.",true);return;}
  const adds=chosen.filter(x=>x.kind==="new").length,updates=chosen.filter(x=>x.kind==="update").length;
- if(!confirm(adds+" neue Kunden anlegen und bei "+updates+" bestehenden Kunden fehlende Angaben ergänzen?"))return;
+ const renamed=chosen.flatMap(x=>x.changes||[]).filter(c=>c.field==="companyName"&&c.confirmedAlias);
+ if(!confirm(adds+" neue Kunden anlegen und bei "+updates+" bestehenden Kunden Angaben ergänzen?"+(renamed.length?"\\nDavon "+renamed.length+" bestätigte Namenskorrekturen: "+renamed.map(c=>c.oldValue+" → "+c.value).join("; "):"")))return;
  const button=el("pkConfirm");button.disabled=true;
  const previous=structuredClone(state.customers||[]);
  try{
@@ -122,7 +132,11 @@ async function importSelected(){
     const c=state.customers.find(z=>String(z.id)===x.localId);
     if(!c)throw Error("Bestehende Kundenakte nicht mehr vorhanden.");
     for(const change of x.changes){
-     if(!nonempty(c[change.field]))c[change.field]=change.value;
+     if(change.field==="companyName"&&change.confirmedAlias){
+      const verified=confirmedAlias(x,c);
+      if(!verified?.rename||key(c.companyName)!==key(change.oldValue)||key(x.companyName)!==key(change.value))throw Error("Namenskorrektur nicht eindeutig. Bitte den Abgleich erneut starten.");
+      c.companyName=change.value;
+     }else if(!nonempty(c[change.field]))c[change.field]=change.value;
     }
     c.updatedAt=new Date().toISOString();
     if(!Array.isArray(c.timeline))c.timeline=[];
