@@ -1,6 +1,6 @@
 import {state,save,flushCloudSave,getPapierkramImportClient} from "./storage.js?v=7.2";
 import {uid} from "./utils.js?v=7.2";
-import {renderCustomers} from "./customers.js?v=7.3";
+import {renderCustomers} from "./customers.js?v=7.4";
 
 let source=[],comparison=null,loading=false;
 const el=id=>document.getElementById(id);
