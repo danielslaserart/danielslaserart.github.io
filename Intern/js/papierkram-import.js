@@ -12,6 +12,9 @@ const isPaymentProvider=c=>/^(?:c24(?:\s|\b)|paypal(?:\s|\b|\())/i.test(txt(c.co
 const ignore=c=>isPaymentProvider(c)||["lieferant","kein_kunde"].includes(c.classification);
 const fieldNames={companyName:"Kundenname",contactPerson:"Ansprechpartner",street:"Straße",postalCode:"PLZ",city:"Ort",email:"E-Mail",phone:"Telefon",papierkramCustomerNumber:"Papierkram-Kundennummer"};
 const fields=["contactPerson","street","postalCode","city","email","phone","papierkramCustomerNumber"];
+const invoiceNumber=c=>Number.isSafeInteger(c?.invoiceCount)&&c.invoiceCount>=0?c.invoiceCount:null;
+const invoiceText=c=>invoiceNumber(c)===null?"nicht ermittelbar":invoiceNumber(c)+" Rechnung"+(invoiceNumber(c)===1?"":"en");
+
 const getPersons=c=>Array.isArray(c?.contactPersons)?c.contactPersons.filter(p=>p&&nonempty(p.name)).map(p=>({name:txt(p.name),position:txt(p.position),phone:txt(p.phone),mobile:txt(p.mobile),email:txt(p.email)})):[];
 const personKey=p=>key(p.name);
 const missingPersons=(remote,existing)=>getPersons(remote).filter(p=>!(existing.contactPersons||[]).some(e=>personKey(e)===personKey(p)));
@@ -56,6 +59,10 @@ function reconcile(){
    if(!nonempty(existing.papierkramId))changes.unshift({field:"papierkramId",value:txt(remote.papierkramId)});
    const additions=missingPersons(remote,existing);
    if(additions.length)changes.push({field:"contactPersons",value:additions});
+   const invoiceTotal=invoiceNumber(remote);
+   if(invoiceTotal!==null&&existing.papierkramInvoiceCount!==invoiceTotal)changes.push({field:"papierkramInvoiceCount",value:invoiceTotal});
+   if(invoiceTotal!==null&&remote.invoiceCountCheckedAt&&existing.papierkramInvoiceCheckedAt!==remote.invoiceCountCheckedAt)changes.push({field:"papierkramInvoiceCheckedAt",value:remote.invoiceCountCheckedAt});
+
 
    const alias=confirmedAlias(remote,existing);
    if(alias?.rename&&key(existing.companyName)!==key(remote.companyName))changes.push({field:"companyName",oldValue:txt(existing.companyName),value:txt(remote.companyName),confirmedAlias:true});
@@ -92,8 +99,8 @@ function render(){
   html+='<details class="pk-group" '+(["new","update","review"].includes(kind)?"open":"")+'><summary>'+esc(title)+' <b>'+items.length+'</b></summary><div class="pk-list">';
   for(const c of items){
    const canSelect=["new","update"].includes(kind);
-   const explanation=kind==="update"?"Ergänzung: "+c.changes.map(x=>x.field==="contactPersons"?"Ansprechpartner ("+x.value.length+")":fieldNames[x.field]||"Papierkram-ID").join(", "):kind==="review"?(c.suggestions?.length?"Mögliche bestehende Akte: "+c.suggestions.join(", "):"Papierkram-Typ nicht eindeutig: bitte prüfen"):"";
-   html+='<div class="pk-row"><input type="checkbox" class="pkChoice" value="'+esc(c.papierkramId)+'" aria-label="'+esc(c.companyName)+' auswählen" '+(canSelect?"checked":"disabled")+'><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc(address(c))+'</div>'+(explanation?'<div class="pk-explain">'+esc(explanation)+'</div>':"")+(kind==="update"?'<div class="pk-changes">'+c.changes.map(x=>'<span>'+esc(x.field==="contactPersons"?"Weitere Ansprechpartner":fieldNames[x.field]||"Papierkram-ID")+': <b>'+esc(x.field==="contactPersons"?x.value.map(p=>[p.name,p.position].filter(Boolean).join(" · ")).join(", "):x.value)+'</b></span>').join("")+'</div>':"")+'</div><span class="pk-status pk-status-'+esc(kind)+'">'+esc(labels[kind])+'</span></div>';
+   const explanation=kind==="update"?"Ergänzung: "+c.changes.map(x=>x.field==="contactPersons"?"Ansprechpartner ("+x.value.length+")":x.field==="papierkramInvoiceCount"?"Rechnungsanzahl":x.field==="papierkramInvoiceCheckedAt"?"Abgleichzeitpunkt":fieldNames[x.field]||"Papierkram-ID").join(", "):kind==="review"?(c.suggestions?.length?"Mögliche bestehende Akte: "+c.suggestions.join(", "):"Papierkram-Typ nicht eindeutig: bitte prüfen"):"";
+   html+='<div class="pk-row"><input type="checkbox" class="pkChoice" value="'+esc(c.papierkramId)+'" aria-label="'+esc(c.companyName)+' auswählen" '+(canSelect?"checked":"disabled")+'><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc(address(c))+'</div>'+(explanation?'<div class="pk-explain">'+esc(explanation)+'</div>':"")+(kind==="update"?'<div class="pk-changes">'+c.changes.map(x=>'<span>'+esc(x.field==="contactPersons"?"Weitere Ansprechpartner":x.field==="papierkramInvoiceCount"?"Rechnungsanzahl":x.field==="papierkramInvoiceCheckedAt"?"Zuletzt geprüft":fieldNames[x.field]||"Papierkram-ID")+': <b>'+esc(x.field==="contactPersons"?x.value.map(p=>[p.name,p.position].filter(Boolean).join(" · ")).join(", "):x.value)+'</b></span>').join("")+'</div>':"")+'</div><span class="pk-status pk-status-'+esc(kind)+'">'+esc(labels[kind])+'</span></div>';
   }
   html+='</div></details>';
  }
@@ -130,7 +137,7 @@ async function importSelected(){
    if(x.kind==="new"){
     state.customers.push({
      id:uid(),companyName:x.companyName,contactPerson:x.contactPerson||"",street:x.street||"",postalCode:x.postalCode||"",city:x.city||"",phone:x.phone||"",email:x.email||"",
-     papierkramId:x.papierkramId,papierkramCustomerNumber:x.customerNumber||"",contactPersons:getPersons(x),source:"papierkram",rating:0,
+     papierkramId:x.papierkramId,papierkramCustomerNumber:x.customerNumber||"",papierkramInvoiceCount:invoiceNumber(x),papierkramInvoiceCheckedAt:x.invoiceCountCheckedAt||null,contactPersons:getPersons(x),source:"papierkram",rating:0,
      regular:false,vip:false,blocked:false,standardDiscount:{type:"percent",value:0},minimumFee:null,priceReason:"other",priceReasonText:"",
      warnings:[],notes:[],timeline:[],payment:{status:"unknown",notes:""},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
      extensions:{attachments:[],images:[],phoneNotes:[],emails:[],reminders:[]}
@@ -139,7 +146,11 @@ async function importSelected(){
     const c=state.customers.find(z=>String(z.id)===x.localId);
     if(!c)throw Error("Bestehende Kundenakte nicht mehr vorhanden.");
     for(const change of x.changes){
-     if(change.field==="contactPersons") {
+     if(change.field==="papierkramInvoiceCount"){
+      if(Number.isSafeInteger(change.value)&&change.value>=0)c.papierkramInvoiceCount=change.value;
+     }else if(change.field==="papierkramInvoiceCheckedAt"){
+      c.papierkramInvoiceCheckedAt=change.value;
+     }else if(change.field==="contactPersons") {
       const currentPeople=Array.isArray(c.contactPersons)?c.contactPersons:[];
       const added=change.value.filter(p=>!currentPeople.some(q=>personKey(q)===personKey(p)));
       c.contactPersons=[...currentPeople,...added];
@@ -151,7 +162,7 @@ async function importSelected(){
     }
     c.updatedAt=new Date().toISOString();
     if(!Array.isArray(c.timeline))c.timeline=[];
-    c.timeline.unshift({id:uid(),type:"system",title:"Fehlende Kundendaten aus Papierkram ergänzt",description:x.changes.map(y=>y.field==="contactPersons"?"Ansprechpartner":fieldNames[y.field]||"Papierkram-ID").join(", "),createdAt:new Date().toISOString()});
+    c.timeline.unshift({id:uid(),type:"system",title:"Fehlende Kundendaten aus Papierkram ergänzt",description:x.changes.map(y=>y.field==="contactPersons"?"Ansprechpartner":y.field==="papierkramInvoiceCount"?"Rechnungsanzahl":y.field==="papierkramInvoiceCheckedAt"?"Rechnungsabgleich":fieldNames[y.field]||"Papierkram-ID").join(", "),createdAt:new Date().toISOString()});
    }
   }
   const saved=await flushCloudSave();
