@@ -965,6 +965,7 @@
       <input id="customerSearch" type="search" placeholder="Name, Hinweis, Notiz oder Chronik durchsuchen …">
       <select id="customerFilter"><option value="all">Alle Kunden</option><option value="regular">Stammkunden</option><option value="vip">VIP</option><option value="warning">Mit Warnhinweisen</option><option value="problem">Problemkunden</option></select>
     </div>
+    <details class="card" style="margin:14px 0;padding:16px"><summary style="cursor:pointer;font-weight:700">↻ Papierkram-Kunden abgleichen</summary><p class="tool-intro" style="margin-top:12px">Fehlende Kunden aus Papierkram laden. Erst Vorschau und Dublettenprüfung, danach gezielte Übernahme. Kein Schreibzugriff auf Papierkram.</p><button id="papierkramImportStart" class="secondary" type="button">Kunden aus Papierkram abrufen</button><p id="papierkramImportStatus" role="status" aria-live="polite"></p><div id="papierkramImportPreview"></div></details>
     <div id="customerList" class="customer-list"></div>
     <div id="customerDetail" class="customer-detail hidden"></div>
   </section>
@@ -1376,7 +1377,7 @@
 <script defer src="js/electronics-advanced.js?v=2.0"></script>
 <script defer src="js/electronics-battery.js?v=3.0"></script>
 <script defer src="js/electronics-tabs.js?v=1.0"></script>
-<script type="module" src="js/app.js?v=8.1-logo"></script>
+<script type="module" src="js/app.js?v=8.2-papierkram"></script>
 <style>
 /* Gewinnauswertung – ausschließlich innerhalb des eigenen Bereichs */
 #bwa .bwa-select-row,#bwa .bwa-export-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
