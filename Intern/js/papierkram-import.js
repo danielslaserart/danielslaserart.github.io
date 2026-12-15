@@ -1,69 +1,154 @@
 import {state,save,flushCloudSave,getPapierkramImportClient} from "./storage.js?v=7.2";
 import {uid} from "./utils.js?v=7.2";
 import {renderCustomers} from "./customers.js?v=7.2";
-let candidates=[];
+
+let source=[],comparison=null,loading=false;
 const el=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
-const key=v=>String(v??"").trim().toLocaleLowerCase("de-DE").replace(/\s+/g," ");
-const isPaymentProvider=c=>/^(?:c24(?:\s|\b)|paypal(?:\s|\b|\())/i.test(String(c.companyName||"").trim());
-const status=(msg,err=false)=>{el("papierkramImportStatus").textContent=msg;el("papierkramImportStatus").style.color=err?"#ff9999":""};
-const relation=(a,b)=>{
- if(b.papierkramId&&String(a.papierkramId)===String(b.papierkramId))return "duplicate";
- if(a.email&&b.email&&key(a.email)===key(b.email))return "review";
- if(key(a.companyName)===key(b.companyName))return (!a.postalCode||!b.postalCode||key(a.postalCode)===key(b.postalCode))?"duplicate":"review";
- return "new";
-};
-function preview(){
- const box=el("papierkramImportPreview"),existing=state.customers||[];
- candidates=candidates.map(c=>{
-  const result=existing.map(e=>relation(c,e));
-  return {...c,status:isPaymentProvider(c)?"service":result.includes("duplicate")?"duplicate":result.includes("review")?"review":["lieferant","kein_kunde"].includes(c.classification)?"supplier":c.classification==="kunde"||c.classification==="beides"?"new":"review"};
+const txt=v=>String(v??"").trim();
+const key=v=>txt(v).toLocaleLowerCase("de-DE").replace(/\s+/g," ").replace(/[.,]/g,"");
+const nonempty=v=>v!==null&&v!==undefined&&txt(v)!=="";
+const isPaymentProvider=c=>/^(?:c24(?:\s|\b)|paypal(?:\s|\b|\())/i.test(txt(c.companyName));
+const ignore=c=>isPaymentProvider(c)||["lieferant","kein_kunde"].includes(c.classification);
+const fieldNames={companyName:"Kundenname",contactPerson:"Ansprechpartner",street:"Straße",postalCode:"PLZ",city:"Ort",email:"E-Mail",phone:"Telefon",papierkramCustomerNumber:"Papierkram-Kundennummer"};
+const fields=["contactPerson","street","postalCode","city","email","phone","papierkramCustomerNumber"];
+const status=(message,error=false)=>{const box=el("papierkramImportStatus");if(box){box.textContent=message;box.style.color=error?"#ff9999":"";}};
+
+// Match confidently by persistent ID, otherwise by unique name and compatible address.
+// A shared email alone can be a family/company mailbox: always require manual review.
+function compareOne(remote,local){
+ if(nonempty(local.papierkramId)&&txt(local.papierkramId)===txt(remote.papierkramId))return "exact";
+ const sameName=key(remote.companyName)&&key(remote.companyName)===key(local.companyName);
+ const zipConflict=nonempty(remote.postalCode)&&nonempty(local.postalCode)&&key(remote.postalCode)!==key(local.postalCode);
+ const streetConflict=nonempty(remote.street)&&nonempty(local.street)&&key(remote.street)!==key(local.street);
+ if(sameName)return zipConflict||streetConflict?"possible":"exact";
+ if(nonempty(remote.email)&&nonempty(local.email)&&key(remote.email)===key(local.email))return "possible";
+ return "none";
+}
+function reconcile(){
+ const local=state.customers||[];
+ const taken=new Map(),rows=[];
+ for(const remote of source){
+  const strict=local.filter(c=>compareOne(remote,c)==="exact");
+  const possible=local.filter(c=>compareOne(remote,c)==="possible");
+  if(ignore(remote)){
+   rows.push({...remote,kind:isPaymentProvider(remote)?"payment":"supplier",localId:null,changes:[]});continue;
+  }
+  if(strict.length===1 && !taken.has(String(strict[0].id))){
+   const existing=strict[0];
+   taken.set(String(existing.id),remote.papierkramId);
+   const changes=fields.filter(f=>!nonempty(existing[f])&&nonempty(f==="papierkramCustomerNumber"?remote.customerNumber:remote[f]))
+     .map(f=>({field:f,value:txt(f==="papierkramCustomerNumber"?remote.customerNumber:remote[f])}));
+   if(!nonempty(existing.papierkramId))changes.unshift({field:"papierkramId",value:txt(remote.papierkramId)});
+   rows.push({...remote,kind:changes.length?"update":"same",localId:String(existing.id),changes});continue;
+  }
+  if(strict.length||possible.length){
+   rows.push({...remote,kind:"review",localId:null,changes:[],suggestions:[...strict,...possible].map(c=>c.companyName)});
+   continue;
+  }
+  if(remote.classification==="unbekannt"){
+   rows.push({...remote,kind:"review",localId:null,changes:[],suggestions:[]});continue;
+  }
+  rows.push({...remote,kind:"new",localId:null,changes:[]});
+ }
+ const unmatched=local.filter(c=>!taken.has(String(c.id))).map(c=>{
+  const ambiguous=rows.some(r=>r.kind==="review"&&local.some(x=>String(x.id)===String(c.id)&&compareOne(r,x)!=="none"));
+  return {...c,matchState:ambiguous?"unbestätigte Zuordnung":"nur im Kalkulator"};
  });
- const count=s=>candidates.filter(c=>c.status===s).length;
- status(count("new")+" neue · "+count("duplicate")+" vorhanden · "+count("review")+" prüfen · "+count("supplier")+" Lieferanten · "+count("service")+" Zahlungsdienstleister");
- box.innerHTML='<div class="pk-toolbar"><button type="button" class="secondary small" id="pkAll">Neue auswählen</button><button type="button" class="secondary small" id="pkNone">Alle abwählen</button></div><div class="pk-list">'+candidates.map(c=>
- '<div class="pk-row"><input type="checkbox" class="pkChoice" aria-label="'+esc(c.companyName)+' auswählen" value="'+esc(c.papierkramId)+'" '+(c.status==="new"?"checked":"")+' '+(["supplier","duplicate","service"].includes(c.status)?"disabled":"")+'><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc([c.street,[c.postalCode,c.city].filter(Boolean).join(" "),c.email].filter(Boolean).join(" · ")||"Keine weiteren Kontaktdaten")+'</div></div><span class="pk-status pk-status-'+esc(c.status)+'">'+esc(({new:"Neu",duplicate:"Vorhanden",review:"Prüfen",supplier:"Lieferant",service:"Zahlungsdienstleister"})[c.status])+'</span></div>'
- ).join("")+'</div><p class="tool-intro">„Prüfen“ ist nicht vorausgewählt. Bestehende Datensätze werden niemals überschrieben.</p><button class="primary" type="button" id="pkConfirm">Ausgewählte Kunden übernehmen</button>';
- el("pkAll").onclick=()=>box.querySelectorAll(".pkChoice").forEach(x=>x.checked=candidates.some(c=>c.papierkramId===x.value&&c.status==="new"));
- el("pkNone").onclick=()=>box.querySelectorAll(".pkChoice").forEach(x=>x.checked=false);
- el("pkConfirm").onclick=async()=>{
-  const selected=new Set([...box.querySelectorAll(".pkChoice:checked")].map(x=>x.value));
-  const rows=candidates.filter(c=>selected.has(c.papierkramId));
-  if(!rows.length){status("Keine Kunden ausgewählt.",true);return}
-  if(rows.some(c=>isPaymentProvider(c))){status("C24 und PayPal werden nicht als Kunden importiert.",true);return;}
-  if(rows.some(c=>c.status==="review")&&!confirm("Mögliche Dubletten ausgewählt. Sind diese Kunden wirklich neu?"))return;
-  if(!confirm(rows.length+" neue Kundenakten aus Papierkram übernehmen?"))return;
-  const btn=el("pkConfirm");btn.disabled=true;
-  const old=structuredClone(state.customers||[]);
-  try{
-   if(rows.some(c=>old.some(e=>relation(c,e)!=="new")))throw Error("Kundenbestand hat sich geändert. Bitte neu abgleichen.");
-   const imported=rows.map(c=>({id:uid(),companyName:c.companyName,contactPerson:c.contactPerson||"",street:c.street||"",postalCode:c.postalCode||"",city:c.city||"",phone:c.phone||"",email:c.email||"",papierkramId:c.papierkramId,papierkramCustomerNumber:c.customerNumber||"",source:"papierkram",rating:0,regular:false,vip:false,blocked:false,standardDiscount:{type:"percent",value:0},minimumFee:null,priceReason:"other",priceReasonText:"",warnings:[],notes:[],timeline:[],payment:{status:"unknown",notes:""},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),extensions:{attachments:[],images:[],phoneNotes:[],emails:[],reminders:[]}}));
-   state.customers=[...old,...imported];
-   const stored=await flushCloudSave();
-   if(!stored)throw Error("Cloud-Speichern nicht möglich");
-   save();
-   candidates=[];box.innerHTML="";renderCustomers();
-   status(imported.length+" Kunden erfolgreich in Supabase gespeichert.");
-  }catch(e){state.customers=old;status("Übernahme fehlgeschlagen: "+e.message,true)}
-  finally{btn.disabled=false}
- };
+ return {rows,unmatched};
+}
+function address(c){return [c.street,[c.postalCode,c.city].filter(Boolean).join(" "),c.email,c.phone].filter(nonempty).join(" · ")||"Keine weiteren Angaben";}
+const labels={new:"Neu",update:"Angaben ergänzen",same:"Aktuell",review:"Zuordnen / prüfen",supplier:"Lieferant",payment:"Zahlungsdienstleister"};
+function render(){
+ comparison=reconcile();
+ const {rows,unmatched}=comparison;
+ const count=kind=>rows.filter(r=>r.kind===kind).length;
+ status(count("new")+" neue · "+count("update")+" zu ergänzen · "+count("same")+" aktuell · "+count("review")+" prüfen · "+unmatched.length+" nur im Kalkulator/ungeklärt");
+ const box=el("papierkramImportPreview");
+ const groups=[["update","Fehlende Angaben ergänzen"],["new","Neue Kunden übernehmen"],["review","Unklare Zuordnung – manuell prüfen"],["same","Bereits vollständig / unverändert"],["supplier","Lieferanten"],["payment","Zahlungsdienstleister"]];
+ let html='<div class="pk-toolbar"><button type="button" class="secondary small" id="pkSelectSuggested">Neue und Ergänzungen auswählen</button><button type="button" class="secondary small" id="pkSelectNone">Alle abwählen</button></div>';
+ for(const [kind,title] of groups){
+  const items=rows.filter(r=>r.kind===kind);
+  if(!items.length)continue;
+  html+='<details class="pk-group" '+(["new","update","review"].includes(kind)?"open":"")+'><summary>'+esc(title)+' <b>'+items.length+'</b></summary><div class="pk-list">';
+  for(const c of items){
+   const canSelect=["new","update"].includes(kind);
+   const explanation=kind==="update"?"Ergänzung: "+c.changes.map(x=>fieldNames[x.field]||"Papierkram-ID").join(", "):kind==="review"?(c.suggestions?.length?"Mögliche bestehende Akte: "+c.suggestions.join(", "):"Papierkram-Typ nicht eindeutig: bitte prüfen"):"";
+   html+='<div class="pk-row"><input type="checkbox" class="pkChoice" value="'+esc(c.papierkramId)+'" aria-label="'+esc(c.companyName)+' auswählen" '+(canSelect?"checked":"disabled")+'><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc(address(c))+'</div>'+(explanation?'<div class="pk-explain">'+esc(explanation)+'</div>':"")+(kind==="update"?'<div class="pk-changes">'+c.changes.map(x=>'<span>'+esc(fieldNames[x.field]||"Papierkram-ID")+': <b>'+esc(x.value)+'</b></span>').join("")+'</div>':"")+'</div><span class="pk-status pk-status-'+esc(kind)+'">'+esc(labels[kind])+'</span></div>';
+  }
+  html+='</div></details>';
+ }
+ html+='<details class="pk-group" open><summary>Im Kalkulator vorhanden, in Papierkram nicht eindeutig gefunden <b>'+unmatched.length+'</b></summary>';
+ html+='<p class="pk-help">Diese Kunden werden nicht gelöscht. Bei ähnlichen Einträgen bitte die Zuordnung manuell prüfen.</p><div class="pk-list">';
+ for(const c of unmatched)html+='<div class="pk-row"><span class="pk-blank">•</span><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc(address(c))+'</div></div><span class="pk-status pk-status-review">'+esc(c.matchState)+'</span></div>';
+ html+=unmatched.length?"":"<p class='pk-help'>Alle vorhandenen Kunden konnten eindeutig zugeordnet werden.</p>";
+ html+='</div></details>';
+ html+='<p class="pk-help">Bestehende Namen, Adressen, Kontaktdaten, Warnungen, Projekte und interne Einstellungen werden nicht überschrieben. Ergänzt werden nur leere Felder. Unklare Zuordnungen bleiben unberührt.</p>';
+ html+='<button type="button" class="primary" id="pkConfirm">Ausgewählte Änderungen übernehmen</button>';
+ box.innerHTML=html;
+ el("pkSelectSuggested").onclick=()=>box.querySelectorAll(".pkChoice:not(:disabled)").forEach(x=>x.checked=true);
+ el("pkSelectNone").onclick=()=>box.querySelectorAll(".pkChoice").forEach(x=>x.checked=false);
+ el("pkConfirm").onclick=importSelected;
+}
+async function importSelected(){
+ const selected=new Set([...document.querySelectorAll("#papierkramImportPreview .pkChoice:checked")].map(x=>x.value));
+ const chosen=comparison.rows.filter(r=>selected.has(r.papierkramId)&&["new","update"].includes(r.kind));
+ if(!chosen.length){status("Keine Änderungen ausgewählt.",true);return;}
+ const adds=chosen.filter(x=>x.kind==="new").length,updates=chosen.filter(x=>x.kind==="update").length;
+ if(!confirm(adds+" neue Kunden anlegen und bei "+updates+" bestehenden Kunden fehlende Angaben ergänzen?"))return;
+ const button=el("pkConfirm");button.disabled=true;
+ const previous=structuredClone(state.customers||[]);
+ try{
+  // Fail closed on state changes since the preview instead of updating an uncertain match.
+  const current=reconcile();
+  if(chosen.some(x=>{
+   const recent=current.rows.find(y=>y.papierkramId===x.papierkramId);
+   return !recent||recent.kind!==x.kind||recent.localId!==x.localId;
+  }))throw Error("Der Kundenbestand hat sich geändert. Bitte neu abgleichen.");
+  for(const x of chosen){
+   if(ignore(x))throw Error("Lieferanten oder Zahlungsdienstleister sind nicht importierbar.");
+   if(x.kind==="new"){
+    state.customers.push({
+     id:uid(),companyName:x.companyName,contactPerson:x.contactPerson||"",street:x.street||"",postalCode:x.postalCode||"",city:x.city||"",phone:x.phone||"",email:x.email||"",
+     papierkramId:x.papierkramId,papierkramCustomerNumber:x.customerNumber||"",source:"papierkram",rating:0,
+     regular:false,vip:false,blocked:false,standardDiscount:{type:"percent",value:0},minimumFee:null,priceReason:"other",priceReasonText:"",
+     warnings:[],notes:[],timeline:[],payment:{status:"unknown",notes:""},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),
+     extensions:{attachments:[],images:[],phoneNotes:[],emails:[],reminders:[]}
+    });
+   }else{
+    const c=state.customers.find(z=>String(z.id)===x.localId);
+    if(!c)throw Error("Bestehende Kundenakte nicht mehr vorhanden.");
+    for(const change of x.changes){
+     if(!nonempty(c[change.field]))c[change.field]=change.value;
+    }
+    c.updatedAt=new Date().toISOString();
+    if(!Array.isArray(c.timeline))c.timeline=[];
+    c.timeline.unshift({id:uid(),type:"system",title:"Fehlende Kundendaten aus Papierkram ergänzt",description:x.changes.map(y=>fieldNames[y.field]||"Papierkram-ID").join(", "),createdAt:new Date().toISOString()});
+   }
+  }
+  const saved=await flushCloudSave();
+  if(!saved)throw Error("Cloud-Speichern nicht bestätigt.");
+  save();renderCustomers();render();
+  status(adds+" neue Kunden und "+updates+" Kundenakten erfolgreich synchronisiert.");
+ }catch(error){state.customers=previous;status("Übernahme fehlgeschlagen: "+error.message,true);}
+ finally{button.disabled=false;}
 }
 export function initializePapierkramImport(){
  const btn=el("papierkramImportStart");if(!btn||btn.dataset.ready)return;
  btn.dataset.ready="1";
  btn.onclick=async()=>{
-  btn.disabled=true;candidates=[];el("papierkramImportPreview").innerHTML="";
-  status("Papierkram wird gelesen …");
+  if(loading)return;loading=true;btn.disabled=true;source=[];comparison=null;el("papierkramImportPreview").innerHTML="";
+  status("Papierkram-Kundendaten werden gelesen …");
   try{
    const client=await getPapierkramImportClient();
    const {data,error}=await client.functions.invoke("papierkram-customers",{body:{}});
    if(error){let detail=error.message||String(error);try{const body=await error.context?.json?.();if(body?.error)detail=body.error;}catch{}throw Error(detail);}
    if(data?.error)throw Error(data.error);
    if(!Array.isArray(data?.customers))throw Error("Ungültiges API-Antwortformat");
-   candidates=data.customers.filter(c=>c?.papierkramId&&c?.companyName);
-   preview();
-  }catch(e){status("Abruf fehlgeschlagen: "+e.message,true)}
-  finally{btn.disabled=false}
+   source=data.customers.filter(c=>c?.papierkramId&&c?.companyName);
+   render();
+  }catch(error){status("Abruf fehlgeschlagen: "+error.message,true);}
+  finally{loading=false;btn.disabled=false;}
  };
- document.addEventListener("dla:security-reset",()=>{candidates=[];el("papierkramImportPreview").innerHTML="";status("")});
+ document.addEventListener("dla:security-reset",()=>{source=[];comparison=null;el("papierkramImportPreview").innerHTML="";status("");});
 }
