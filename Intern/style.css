@@ -1165,3 +1165,19 @@ textarea:focus{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(201,151,69,.1
 #papierkramImportPreview .pk-status-new{color:#a5e0b4;background:rgba(72,170,102,.14)}
 #papierkramImportPreview .pk-status-review{color:#ffd08c;background:rgba(230,150,54,.14)}
 @media(max-width:600px){#papierkramImportPreview .pk-row{grid-template-columns:22px minmax(0,1fr);gap:10px;padding:12px}#papierkramImportPreview .pk-status{grid-column:2;justify-self:start;margin-top:2px}#papierkramImportPreview .pk-name{font-size:.94rem}#papierkramImportPreview .pk-list{max-height:55vh}}
+
+/* Papierkram-Abgleich: Gruppen und gezielte Feld-Ergänzungen */
+#papierkramImportPreview .pk-group{border:1px solid rgba(201,151,69,.33);border-radius:13px;margin:12px 0;padding:10px 12px;background:rgba(16,12,8,.52);min-width:0;max-width:100%;box-sizing:border-box}
+#papierkramImportPreview .pk-group>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;font-weight:800;color:#f4d5a1;line-height:1.4;padding:5px 2px;list-style-position:inside}
+#papierkramImportPreview .pk-group>summary b{display:inline-block;min-width:28px;padding:2px 8px;text-align:center;border-radius:20px;background:rgba(224,175,96,.2);color:#fff3d8;flex-shrink:0}
+#papierkramImportPreview .pk-group .pk-list{margin-top:11px}
+#papierkramImportPreview .pk-help{color:#d2c2b0;font-size:.86rem;line-height:1.55;margin:10px 0}
+#papierkramImportPreview .pk-explain{margin-top:7px;color:#ffd095;font-size:.84rem;line-height:1.5;overflow-wrap:anywhere}
+#papierkramImportPreview .pk-changes{display:flex;flex-direction:column;gap:5px;margin-top:8px;font-size:.83rem;color:#aedeb9;font-family:system-ui,sans-serif;overflow-wrap:anywhere}
+#papierkramImportPreview .pk-changes b{font-weight:650;color:#f7f0e2}
+#papierkramImportPreview .pk-status-update{color:#a7e8bc;background:rgba(68,159,99,.13)}
+#papierkramImportPreview .pk-status-same{color:#b4c3b4;background:rgba(140,167,140,.13)}
+#papierkramImportPreview .pk-status-review{white-space:normal;text-align:center;max-width:160px}
+#papierkramImportPreview .pk-blank{color:#c39b61;justify-self:center}
+#papierkramImportPreview .pk-status-payment{color:#d6b7ef;background:rgba(140,81,186,.14)}
+@media(max-width:600px){#papierkramImportPreview .pk-group{padding:9px}#papierkramImportPreview .pk-status{grid-column:2;justify-self:start}}
