@@ -55,7 +55,7 @@ export function initializePapierkramImport(){
   try{
    const client=await getPapierkramImportClient();
    const {data,error}=await client.functions.invoke("papierkram-customers",{body:{}});
-   if(error)throw Error(error.message||String(error));
+   if(error){let detail=error.message||String(error);try{const body=await error.context?.json?.();if(body?.error)detail=body.error;}catch{}throw Error(detail);}
    if(data?.error)throw Error(data.error);
    if(!Array.isArray(data?.customers))throw Error("Ungültiges API-Antwortformat");
    candidates=data.customers.filter(c=>c?.papierkramId&&c?.companyName);
