@@ -19,9 +19,12 @@ const status=(message,error=false)=>{const box=el("papierkramImportStatus");if(b
 function compareOne(remote,local){
  if(nonempty(local.papierkramId)&&txt(local.papierkramId)===txt(remote.papierkramId))return "exact";
  const sameName=key(remote.companyName)&&key(remote.companyName)===key(local.companyName);
+ // Von Daniel bestätigte Alias-Bezeichnung: Kurzname in CRM, Name mit Branche in Papierkram.
+ // Kein generelles Prefix-Matching, um andere Firmen nicht fälschlich zusammenzuführen.
+ const dhsAlias=key(local.companyName)==="dhs gmbh"&&/^dhs\s+gmbh\s*[·|–-]\s*dachdeckerei\s*$/i.test(txt(remote.companyName));
  const zipConflict=nonempty(remote.postalCode)&&nonempty(local.postalCode)&&key(remote.postalCode)!==key(local.postalCode);
  const streetConflict=nonempty(remote.street)&&nonempty(local.street)&&key(remote.street)!==key(local.street);
- if(sameName)return zipConflict||streetConflict?"possible":"exact";
+ if(sameName||dhsAlias)return zipConflict||streetConflict?"possible":"exact";
  if(nonempty(remote.email)&&nonempty(local.email)&&key(remote.email)===key(local.email))return "possible";
  return "none";
 }
