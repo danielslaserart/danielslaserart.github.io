@@ -1181,3 +1181,10 @@ textarea:focus{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(201,151,69,.1
 #papierkramImportPreview .pk-blank{color:#c39b61;justify-self:center}
 #papierkramImportPreview .pk-status-payment{color:#d6b7ef;background:rgba(140,81,186,.14)}
 @media(max-width:600px){#papierkramImportPreview .pk-group{padding:9px}#papierkramImportPreview .pk-status{grid-column:2;justify-self:start}}
+
+/* Kundenakte: gespeicherte Kontakte und Papierkram-Ansprechpartner sichtbar */
+.crm-contact-panel{grid-column:1 / -1}
+.crm-contact-panel p{margin:8px 0;overflow-wrap:anywhere;line-height:1.55}
+.crm-contact-person{display:flex;flex-direction:column;gap:3px;margin-top:12px;padding:12px 14px;border:1px solid rgba(201,151,69,.3);border-radius:11px;background:rgba(22,16,10,.5)}
+.crm-contact-person strong{color:#f7d8a4}
+.crm-contact-person small{display:block;color:#e5d8c8;font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}
