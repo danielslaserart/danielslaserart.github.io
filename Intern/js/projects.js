@@ -739,11 +739,27 @@ function offerSave(){
   offerShowEditor(false);
   appAlert("Angebot gespeichert. Du findest es in der Angebotsübersicht.");
 }
+async function deleteSavedOffer(id){
+  const offer=getOffers().find(p=>p.id===id);
+  if(!offer||offer.sourceOfferId)return;
+  const customer=customerNameById(offer.customerId)||offer.customer||"Ohne Kundenzuordnung";
+  if(!await appConfirm(`Angebot „${offer.title||"Sammelangebot"}“ (${customer}, ${euro(offer.sale)}) endgültig löschen?\n\nProjekte, Aufträge und Kundendaten bleiben erhalten.`))return;
+  const index=state.offers.indexOf(offer);
+  if(index<0||offer.sourceOfferId)return;
+  state.offers.splice(index,1);
+  if(!save()){
+    state.offers.splice(index,0,offer);
+    await appAlert("Speichern ist gesperrt. Das Angebot wurde nicht gelöscht.");
+    return;
+  }
+  if(offerDraft?.id===id)offerNewDraft(false);
+  renderOfferSavedList();
+}
 function renderOfferSavedList(){
   const target=$("offerSavedList");if(!target)return;
   const search=($("offerSearch")?.value||"").trim().toLowerCase();
   const offers=getOffers().filter(p=>!search||[p.title,customerNameById(p.customerId),p.customer,p.offerStatus].some(v=>String(v||"").toLowerCase().includes(search))).sort((a,b)=>new Date(b.updated||b.created)-new Date(a.updated||a.created));
-  target.innerHTML=offers.length?offers.map(p=>`<div class="offer-saved-row"><div><strong>${esc(p.title||"Sammelangebot")}</strong><small>${esc(customerNameById(p.customerId)||p.customer||"Ohne Kundenzuordnung")} · ${p.offerItems.length} Positionen · ${esc(p.status==="progress"?"In Arbeit":({draft:"Entwurf",sent:"Versendet",accepted:"Angenommen",rejected:"Abgelehnt"})[p.offerStatus]||"Entwurf")}</small></div><strong>${euro(p.sale)}</strong><button type="button" class="secondary small" data-offer-view="${esc(p.id)}">Ansehen / PDF</button><button type="button" class="secondary small" data-offer-edit="${esc(p.id)}">Bearbeiten</button></div>`).join(""):'<p>Noch keine Sammelangebote gespeichert.</p>';
+  target.innerHTML=offers.length?offers.map(p=>`<div class="offer-saved-row"><div><strong>${esc(p.title||"Sammelangebot")}</strong><small>${esc(customerNameById(p.customerId)||p.customer||"Ohne Kundenzuordnung")} · ${p.offerItems.length} Positionen · ${esc(p.status==="progress"?"In Arbeit":({draft:"Entwurf",sent:"Versendet",accepted:"Angenommen",rejected:"Abgelehnt"})[p.offerStatus]||"Entwurf")}</small></div><strong>${euro(p.sale)}</strong><button type="button" class="secondary small" data-offer-view="${esc(p.id)}">Ansehen / PDF</button><button type="button" class="secondary small" data-offer-edit="${esc(p.id)}">Bearbeiten</button>${p.sourceOfferId?'<small>Übernommener Auftrag</small>':`<button type="button" class="danger small" data-offer-delete="${esc(p.id)}">Löschen</button>`}</div>`).join(""):'<p>Noch keine Sammelangebote gespeichert.</p>';
 }
 document.getElementById("offers")?.addEventListener("click",async event=>{
   const t=event.target.closest("button");if(!t)return;
@@ -762,6 +778,7 @@ document.getElementById("offers")?.addEventListener("click",async event=>{
     save();renderProjects();editOfferProject(saved.id);renderOfferSavedList();
     await appAlert("Auftrag unter Projekte angelegt. Das Angebot bleibt separat gespeichert.");return;
   }
+  if(t.dataset.offerDelete){await deleteSavedOffer(t.dataset.offerDelete);return;}
   if(t.dataset.offerView){viewProject(t.dataset.offerView);return;}
   if(t.dataset.offerEdit){if(offerDirty&&!await appConfirm("Ungespeicherte Änderungen verwerfen?"))return;editOfferProject(t.dataset.offerEdit);return;}
   if(t.dataset.offerImageRemove!==undefined){offerDraft.offerItems[Number(t.dataset.offerImageRemove)].imageData=null;offerDirty=true;offerRenderList();return;}
