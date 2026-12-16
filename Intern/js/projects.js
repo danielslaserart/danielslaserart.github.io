@@ -411,8 +411,8 @@ function projectChatGptText(p,ownRecommendations,t){
     const cents=Math.round(price*100);
     const step=cents>=5000?500:cents>=1000?100:10;
     const floor=has(cost)?Math.ceil(cost*100-1e-7):0;
-    const low=Math.max(floor,Math.floor(cents*95/(100*step))*step,1);
-    const high=Math.ceil(cents*105/(100*step))*step;
+    const low=Math.max(floor,Math.floor(cents*90/(100*step))*step,1);
+    const high=Math.ceil(cents*110/(100*step))*step;
     guidance=floor>cents?"Empfehlung unter Selbstkosten. Bitte Kalkulation klären.":
       "Unverbindliche Schätzung "+money(low/100)+" bis "+money(high/100);
   }
