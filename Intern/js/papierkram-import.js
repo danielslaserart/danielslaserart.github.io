@@ -57,6 +57,12 @@ function reconcile(){
    const changes=fields.filter(f=>!nonempty(existing[f])&&nonempty(f==="papierkramCustomerNumber"?remote.customerNumber:remote[f]))
      .map(f=>({field:f,value:txt(f==="papierkramCustomerNumber"?remote.customerNumber:remote[f])}));
    if(!nonempty(existing.papierkramId))changes.unshift({field:"papierkramId",value:txt(remote.papierkramId)});
+   if(nonempty(existing.papierkramId)&&txt(existing.papierkramId)===txt(remote.papierkramId)){
+    for(const field of ["street","postalCode","city"]){
+     if(nonempty(existing[field])&&nonempty(remote[field])&&txt(existing[field])!==txt(remote[field]))
+      changes.push({field,oldValue:txt(existing[field]),value:txt(remote[field]),addressCorrection:true});
+    }
+   }
    const additions=missingPersons(remote,existing);
    if(additions.length)changes.push({field:"contactPersons",value:additions});
    const invoiceTotal=invoiceNumber(remote);
@@ -83,14 +89,14 @@ function reconcile(){
  return {rows,unmatched};
 }
 function address(c){return [c.street,[c.postalCode,c.city].filter(Boolean).join(" "),c.email,c.phone].filter(nonempty).join(" · ")||"Keine weiteren Angaben";}
-const labels={new:"Neu",update:"Angaben ergänzen",same:"Aktuell",review:"Zuordnen / prüfen",supplier:"Lieferant",payment:"Zahlungsdienstleister"};
+const labels={new:"Neu",update:"Aktualisieren",same:"Aktuell",review:"Zuordnen / prüfen",supplier:"Lieferant",payment:"Zahlungsdienstleister"};
 function render(){
  comparison=reconcile();
  const {rows,unmatched}=comparison;
  const count=kind=>rows.filter(r=>r.kind===kind).length;
- status(count("new")+" neue · "+count("update")+" zu ergänzen · "+count("same")+" aktuell · "+count("review")+" prüfen · "+unmatched.length+" nur im Kalkulator/ungeklärt");
+ status(count("new")+" neue · "+count("update")+" zu aktualisieren · "+count("same")+" aktuell · "+count("review")+" prüfen · "+unmatched.length+" nur im Kalkulator/ungeklärt");
  const box=el("papierkramImportPreview");
- const groups=[["update","Fehlende Angaben ergänzen"],["new","Neue Kunden übernehmen"],["review","Unklare Zuordnung – manuell prüfen"],["same","Bereits vollständig / unverändert"]];
+ const groups=[["update","Änderungen und Ergänzungen"],["new","Neue Kunden übernehmen"],["review","Unklare Zuordnung – manuell prüfen"],["same","Bereits vollständig / unverändert"]];
  let html='<div class="pk-toolbar"><button type="button" class="secondary small" id="pkSelectSuggested">Neue und Ergänzungen auswählen</button><button type="button" class="secondary small" id="pkSelectNone">Alle abwählen</button></div>';
  for(const [kind,title] of groups){
   const items=rows.filter(r=>r.kind===kind);
@@ -98,8 +104,9 @@ function render(){
   html+='<details class="pk-group" '+(["new","update","review"].includes(kind)?"open":"")+'><summary>'+esc(title)+' <b>'+items.length+'</b></summary><div class="pk-list">';
   for(const c of items){
    const canSelect=["new","update"].includes(kind);
-   const explanation=kind==="update"?"Ergänzung: "+c.changes.map(x=>x.field==="contactPersons"?"Ansprechpartner ("+x.value.length+")":x.field==="papierkramInvoiceCount"?"Rechnungsanzahl":x.field==="papierkramInvoiceCheckedAt"?"Abgleichzeitpunkt":fieldNames[x.field]||"Papierkram-ID").join(", "):kind==="review"?(c.suggestions?.length?"Mögliche bestehende Akte: "+c.suggestions.join(", "):"Papierkram-Typ nicht eindeutig: bitte prüfen"):"";
-   html+='<div class="pk-row"><input type="checkbox" class="pkChoice" value="'+esc(c.papierkramId)+'" aria-label="'+esc(c.companyName)+' auswählen" '+(canSelect?"checked":"disabled")+'><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc(address(c))+'</div>'+(explanation?'<div class="pk-explain">'+esc(explanation)+'</div>':"")+(kind==="update"?'<div class="pk-changes">'+c.changes.map(x=>'<span>'+esc(x.field==="contactPersons"?"Weitere Ansprechpartner":x.field==="papierkramInvoiceCount"?"Rechnungsanzahl":x.field==="papierkramInvoiceCheckedAt"?"Zuletzt geprüft":fieldNames[x.field]||"Papierkram-ID")+': <b>'+esc(x.field==="contactPersons"?x.value.map(p=>[p.name,p.position].filter(Boolean).join(" · ")).join(", "):x.value)+'</b></span>').join("")+'</div>':"")+'</div><span class="pk-status pk-status-'+esc(kind)+'">'+esc(labels[kind])+'</span></div>';
+   const correction=c.changes?.some(x=>x.addressCorrection);
+   const explanation=correction?"Postanschrift prüfen":kind==="update"?"Ergänzung: "+c.changes.map(x=>x.field==="contactPersons"?"Ansprechpartner ("+x.value.length+")":x.field==="papierkramInvoiceCount"?"Rechnungsanzahl":x.field==="papierkramInvoiceCheckedAt"?"Abgleichzeitpunkt":fieldNames[x.field]||"Papierkram-ID").join(", "):kind==="review"?(c.suggestions?.length?"Mögliche bestehende Akte: "+c.suggestions.join(", "):"Papierkram-Typ nicht eindeutig: bitte prüfen"):"";
+   html+='<div class="pk-row"><input type="checkbox" class="pkChoice" value="'+esc(c.papierkramId)+'" aria-label="'+esc(c.companyName)+' auswählen" '+(!canSelect?"disabled":correction?'data-manual="true"':"checked")+'><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc(address(c))+'</div>'+(explanation?'<div class="pk-explain">'+esc(explanation)+'</div>':"")+(kind==="update"?'<div class="pk-changes">'+c.changes.map(x=>'<span>'+esc(x.field==="contactPersons"?"Weitere Ansprechpartner":x.field==="papierkramInvoiceCount"?"Rechnungsanzahl":x.field==="papierkramInvoiceCheckedAt"?"Zuletzt geprüft":fieldNames[x.field]||"Papierkram-ID")+': <b>'+(x.addressCorrection?esc(x.oldValue)+' → ':'')+esc(x.field==="contactPersons"?x.value.map(p=>[p.name,p.position].filter(Boolean).join(" · ")).join(", "):x.value)+'</b></span>').join("")+'</div>':"")+'</div><span class="pk-status pk-status-'+esc(kind)+'">'+esc(correction?"Adresse prüfen":labels[kind])+'</span></div>';
   }
   html+='</div></details>';
  }
@@ -108,20 +115,21 @@ function render(){
  for(const c of unmatched)html+='<div class="pk-row"><span class="pk-blank">•</span><div class="pk-identity"><div class="pk-name">'+esc(c.companyName)+'</div><div class="pk-address">'+esc(address(c))+'</div></div><span class="pk-status pk-status-review">'+esc(c.matchState)+'</span></div>';
  html+=unmatched.length?"":"<p class='pk-help'>Alle vorhandenen Kunden konnten eindeutig zugeordnet werden.</p>";
  html+='</div></details>';
- html+='<p class="pk-help">Bestehende Angaben, Projekte, Warnungen und interne Einstellungen bleiben erhalten. Nur leere Felder werden ergänzt. Die ausdrücklich bestätigten Namenskorrekturen (Spranger, Katja und Arnold) werden vor dem Speichern angezeigt und erst nach Bestätigung übernommen. Unklare Zuordnungen bleiben unberührt.</p>';
+ html+='<p class="pk-help">Abweichende Postanschriften bitte einzeln auswählen. Projekte, Warnungen und interne Einstellungen bleiben erhalten. Die ausdrücklich bestätigten Namenskorrekturen (Spranger, Katja und Arnold) werden vor dem Speichern angezeigt und erst nach Bestätigung übernommen. Unklare Zuordnungen bleiben unberührt.</p>';
  html+='<button type="button" class="primary" id="pkConfirm">Ausgewählte Änderungen übernehmen</button>';
  box.innerHTML=html;
- el("pkSelectSuggested").onclick=()=>box.querySelectorAll(".pkChoice:not(:disabled)").forEach(x=>x.checked=true);
+ el("pkSelectSuggested").onclick=()=>box.querySelectorAll(".pkChoice:not(:disabled):not([data-manual])").forEach(x=>x.checked=true);
  el("pkSelectNone").onclick=()=>box.querySelectorAll(".pkChoice").forEach(x=>x.checked=false);
  el("pkConfirm").onclick=importSelected;
 }
 async function importSelected(){
  const selected=new Set([...document.querySelectorAll("#papierkramImportPreview .pkChoice:checked")].map(x=>x.value));
- const chosen=comparison.rows.filter(r=>selected.has(r.papierkramId)&&["new","update"].includes(r.kind));
+ const chosen=comparison.rows.filter(r=>selected.has(String(r.papierkramId))&&["new","update"].includes(r.kind));
  if(!chosen.length){status("Keine Änderungen ausgewählt.",true);return;}
  const adds=chosen.filter(x=>x.kind==="new").length,updates=chosen.filter(x=>x.kind==="update").length;
  const renamed=chosen.flatMap(x=>x.changes||[]).filter(c=>c.field==="companyName"&&c.confirmedAlias);
- if(!confirm(adds+" neue Kunden anlegen und bei "+updates+" bestehenden Kunden Angaben ergänzen?"+(renamed.length?"\nDavon "+renamed.length+" bestätigte Namenskorrekturen: "+renamed.map(c=>c.oldValue+" → "+c.value).join("; "):"")))return;
+ const corrections=chosen.flatMap(r=>r.changes.filter(x=>x.addressCorrection).map(x=>r.companyName+" · "+fieldNames[x.field]+" von "+x.oldValue+" auf "+x.value));
+ if(!confirm(adds+" neue Kunden anlegen und bei "+updates+" bestehenden Kunden Angaben aktualisieren?"+(corrections.length?"\nPostanschrift ändern?\n"+corrections.join("\n"):"")+(renamed.length?"\nDavon "+renamed.length+" bestätigte Namenskorrekturen: "+renamed.map(c=>c.oldValue+" → "+c.value).join("; "):"")))return;
  const button=el("pkConfirm");button.disabled=true;
  const previous=structuredClone(state.customers||[]);
  try{
@@ -129,7 +137,7 @@ async function importSelected(){
   const current=reconcile();
   if(chosen.some(x=>{
    const recent=current.rows.find(y=>y.papierkramId===x.papierkramId);
-   return !recent||recent.kind!==x.kind||recent.localId!==x.localId;
+   return !recent||recent.kind!==x.kind||recent.localId!==x.localId||JSON.stringify(recent.changes)!==JSON.stringify(x.changes);
   }))throw Error("Der Kundenbestand hat sich geändert. Bitte neu abgleichen.");
   for(const x of chosen){
    if(ignore(x))throw Error("Lieferanten oder Zahlungsdienstleister sind nicht importierbar.");
@@ -157,11 +165,13 @@ async function importSelected(){
       const verified=confirmedAlias(x,c);
       if(!verified?.rename||key(c.companyName)!==key(change.oldValue)||key(x.companyName)!==key(change.value))throw Error("Namenskorrektur nicht eindeutig. Bitte den Abgleich erneut starten.");
       c.companyName=change.value;
+     }else if(change.addressCorrection&&["street","postalCode","city"].includes(change.field)){
+      c[change.field]=change.value;
      }else if(!nonempty(c[change.field]))c[change.field]=change.value;
     }
     c.updatedAt=new Date().toISOString();
     if(!Array.isArray(c.timeline))c.timeline=[];
-    c.timeline.unshift({id:uid(),type:"system",title:"Fehlende Kundendaten aus Papierkram ergänzt",description:x.changes.map(y=>y.field==="contactPersons"?"Ansprechpartner":y.field==="papierkramInvoiceCount"?"Rechnungsanzahl":y.field==="papierkramInvoiceCheckedAt"?"Rechnungsabgleich":fieldNames[y.field]||"Papierkram-ID").join(", "),createdAt:new Date().toISOString()});
+    c.timeline.unshift({id:uid(),type:"system",title:"Kundendaten mit Papierkram abgeglichen",description:x.changes.map(y=>y.field==="contactPersons"?"Ansprechpartner":y.field==="papierkramInvoiceCount"?"Rechnungsanzahl":y.field==="papierkramInvoiceCheckedAt"?"Rechnungsabgleich":fieldNames[y.field]||"Papierkram-ID").join(", "),createdAt:new Date().toISOString()});
    }
   }
   const saved=await flushCloudSave();
