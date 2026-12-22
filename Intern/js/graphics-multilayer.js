@@ -1,7 +1,7 @@
 import {imageFrom,pixelsFrom,traceContours} from "./graphics-raster.js?v=8.1-logo";
 const ns="http://www.w3.org/2000/svg";
 const panel=document.createElement("details");
-panel.innerHTML=`<summary>Multilayer-Editor · Holzschichten (Beta)</summary><div class="gw-row"><label>Vorlage PNG/JPG/SVG <input type="file" id="ml-file" accept="image/png,image/jpeg,image/svg+xml"></label><label>Breite mm <input id="ml-width" type="number" min="1" max="2000" value="400"></label><label>Schwarzschwelle <input id="ml-threshold" type="number" min="1" max="255" value="145"></label><button id="ml-trace">Vektorisieren</button><button id="ml-add">Layer hinzufügen</button><button id="ml-save">Projektdatei speichern</button><label>Projekt öffnen <input id="ml-load" type="file" accept=".json"></label></div><div class="gw-row"><label>Aktiver Layer <select id="ml-active"></select></label><label>Ansicht <select id="ml-view"><option value="source">Flächen auswählen</option><option value="single">Einzelner Layer</option><option value="stack">Zusammengebaut</option><option value="explode">Explosion</option></select></label><button id="ml-all">Alle Flächen zuweisen</button><button id="ml-base">Außenkonturen zuweisen</button><button id="ml-export">Aktiven Layer als SVG</button><button id="ml-exportall">Alle Layer als SVG-Gruppen</button></div><div id="ml-layers"></div><p id="ml-status" role="status">Vorlage laden. In der Flächenauswahl klicken, um Konturen dem aktiven Layer zuzuweisen oder zu entfernen. SVG-Vorlagen werden gerastert und neu vektorisiert.</p><svg id="ml-board" style="width:100%;height:420px;background:#fff;border:1px solid #aaa" aria-label="Layer Vorschau"></svg><p>Konturen sind keine automatisch konstruierten Steckverbindungen. Überlappungen, lose Inseln und Mindeststegbreiten vor dem Schnitt prüfen.</p>`;
+panel.innerHTML=`<summary>Multilayer-Editor · Holzschichten (Beta)</summary><div class="gw-row"><label>Vorlage PNG/JPG/SVG <input type="file" id="ml-file" accept="image/png,image/jpeg,image/svg+xml"></label><label>Breite mm <input id="ml-width" type="number" min="1" max="2000" value="400"></label><label>Schwarzschwelle <input id="ml-threshold" type="number" min="1" max="255" value="145"></label><label>Layeranzahl <input id="ml-count" type="number" min="2" max="8" value="4"></label><label>Formvereinfachung (mm) <input id="ml-detail" type="number" min="1" max="30" value="5"></label><button id="ml-auto">Layer automatisch erzeugen</button><button id="ml-trace">Nur vektorisieren (manuell)</button><button id="ml-add">Layer hinzufügen</button><button id="ml-save">Projektdatei speichern</button><label>Projekt öffnen <input id="ml-load" type="file" accept=".json"></label></div><div class="gw-row"><label>Aktiver Layer <select id="ml-active"></select></label><label>Ansicht <select id="ml-view"><option value="source">Flächen auswählen</option><option value="single">Einzelner Layer</option><option value="stack">Zusammengebaut</option><option value="explode">Explosion</option></select></label><button id="ml-all">Alle Flächen zuweisen</button><button id="ml-base">Außenkonturen zuweisen</button><button id="ml-export">Aktiven Layer als SVG</button><button id="ml-exportall">Alle Layer als SVG-Gruppen</button></div><div id="ml-layers"></div><p id="ml-status" role="status">Vorlage laden. In der Flächenauswahl klicken, um Konturen dem aktiven Layer zuzuweisen oder zu entfernen. SVG-Vorlagen werden gerastert und neu vektorisiert.</p><svg id="ml-board" style="width:100%;height:420px;background:#fff;border:1px solid #aaa" aria-label="Layer Vorschau"></svg><p>Konturen sind keine automatisch konstruierten Steckverbindungen. Überlappungen, lose Inseln und Mindeststegbreiten vor dem Schnitt prüfen.</p>`;
 document.getElementById("workshop").prepend(panel);
 const $=id=>panel.querySelector("#ml-"+id);
 let shapes=[],w=1,h=1,active=0,source=null;
@@ -35,3 +35,34 @@ $("export").onclick=()=>exportSvg(false);$("exportall").onclick=()=>exportSvg(tr
 $("save").onclick=()=>download("multilayer.json",JSON.stringify({version:1,w,h,width:width(),shapes,layers}),"application/json");
 $("load").onchange=async()=>{try{const p=JSON.parse(await $("load").files[0].text());if(p.version!==1||!Number.isFinite(p.w)||p.w<=0||!Number.isFinite(p.h)||p.h<=0||!Array.isArray(p.shapes)||!p.shapes.every(s=>Array.isArray(s)&&s.every(c=>Array.isArray(c)&&c.length>=3&&c.every(q=>Array.isArray(q)&&q.length===2&&q.every(Number.isFinite))))||!Array.isArray(p.layers)||!p.layers.length||!p.layers.every(l=>typeof l.name==="string"&&/^#[0-9a-f]{6}$/i.test(l.color)&&Number.isFinite(l.thickness)&&Number.isFinite(l.gap)&&Array.isArray(l.items)&&l.items.every(i=>Number.isInteger(i)&&i>=0&&i<p.shapes.length)))throw Error("Ungültige Projektdatei");({w,h,shapes,layers}=p);$("width").value=p.width;active=0;render()}catch(e){$("status").textContent=e.message}};
 render();
+function morph(mask,w,h,r,dilate){
+ if(!r)return mask.slice();
+ const tmp=new Uint8Array(mask.length),out=new Uint8Array(mask.length);
+ for(let y=0;y<h;y++){let sum=0;for(let x=0;x<=Math.min(r,w-1);x++)sum+=mask[y*w+x];for(let x=0;x<w;x++){tmp[y*w+x]=dilate?+(sum>0):+(sum===Math.min(w-1,x+r)-Math.max(0,x-r)+1);if(x-r>=0)sum-=mask[y*w+x-r];if(x+r+1<w)sum+=mask[y*w+x+r+1]}}
+ for(let x=0;x<w;x++){let sum=0;for(let y=0;y<=Math.min(r,h-1);y++)sum+=tmp[y*w+x];for(let y=0;y<h;y++){out[y*w+x]=dilate?+(sum>0):+(sum===Math.min(h-1,y+r)-Math.max(0,y-r)+1);if(y-r>=0)sum-=tmp[(y-r)*w+x];if(y+r+1<h)sum+=tmp[(y+r+1)*w+x]}}
+ return out;
+}
+function fillHoles(mask,w,h){const seen=new Uint8Array(mask.length),q=new Int32Array(mask.length);let n=0;function add(i){if(!mask[i]&&!seen[i]){seen[i]=1;q[n++]=i}}for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}for(let k=0;k<n;k++){const i=q[k],x=i%w;if(x)add(i-1);if(x<w-1)add(i+1);if(i>=w)add(i-w);if(i<mask.length-w)add(i+w)}return Uint8Array.from(seen,v=>1-v)}
+$("auto").onclick=async()=>{
+ if(!source){$("status").textContent="Bitte zuerst eine Zeichnung laden.";return}
+ if(layers.some(l=>l.items.length)&&!confirm("Vorhandene Layer ersetzen?"))return;
+ const btn=$("auto");btn.disabled=true;const url=URL.createObjectURL(source);
+ try{const im=await imageFrom(url);const {pixels}=pixelsFrom(im,1200);const iw=pixels.width,ih=pixels.height,pad=32,nw=iw+2*pad,nh=ih+2*pad;
+ const mask=new Uint8Array(nw*nh),threshold=Math.max(1,Math.min(255,+$("threshold").value||145));
+ for(let y=0;y<ih;y++)for(let x=0;x<iw;x++){const i=(y*iw+x)*4;mask[(y+pad)*nw+x+pad]=+(.2126*pixels.data[i]+.7152*pixels.data[i+1]+.0722*pixels.data[i+2]<threshold)}
+ if(!mask.some(Boolean))throw Error("Keine dunklen Konturen erkannt.");
+ const count=Math.max(2,Math.min(8,Math.round(+$("count").value||4))),radius=Math.max(1,Math.min(28,Math.round((+$("detail").value||5)*iw/width())));
+ const nextShapes=[],nextLayers=[],colors=["#b78d59","#d8b580","#9b744c","#eed1a3"];
+ let previous=null;
+ for(let j=count-1;j>=0;j--){const rr=Math.round(radius*(count-1-j)/(count-1));let m=rr?morph(morph(mask,nw,nh,rr,true),nw,nh,rr,false):mask.slice();
+ if(j===0)m=fillHoles(m,nw,nh);
+ if(previous)for(let i=0;i<m.length;i++)m[i]|=previous[i];previous=m;
+ const rgba=new Uint8ClampedArray(m.length*4);for(let i=0;i<m.length;i++){rgba.fill(m[i]?0:255,i*4,i*4+3);rgba[i*4+3]=255}
+ const contours=traceContours(rgba,nw,nh,128,2,true);
+ const items=[];for(const c of contours){items.push(nextShapes.length);nextShapes.push(c)}
+ nextLayers.unshift({name:j===0?"Grundsilhouette":j===count-1?"Feindetails":"Formebene "+j,thickness:j<2?6:3,gap:0,color:colors[j%colors.length],items});
+ }
+ shapes=nextShapes;layers=nextLayers;w=nw;h=nh;active=0;$("width").value=width()*nw/iw;$("view").value="explode";render();
+ $("status").textContent=count+" Layer automatisch erzeugt. Vorschlag aus Konturvereinfachung; lose Teile, dünne Linien und Überlappungen vor dem Schnitt prüfen. Bei ähnlichen Ebenen Formvereinfachung erhöhen.";
+ }catch(e){$("status").textContent=e.message}finally{URL.revokeObjectURL(url);btn.disabled=false}
+};
