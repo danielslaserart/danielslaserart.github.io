@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
         >
 
         <span class="shop-lightbox-watermark">
-          Daniels Laser Art
+          Daniel’s Laser Art
         </span>
 
         <span class="shop-lightbox-protection-layer"></span>

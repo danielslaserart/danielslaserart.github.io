@@ -64,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
       img.onerror = () => {
         const fallback = document.createElement("div");
         fallback.className = "image-fallback";
-        fallback.textContent = img.alt || "Daniels Laser Art";
+        fallback.textContent = img.alt || "Daniel’s Laser Art";
         img.replaceWith(fallback);
       };
     });
