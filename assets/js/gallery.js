@@ -2,6 +2,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(window.location.search);
   const galleryKey = params.get("type") || "gravur";
 
+  const categories = {"gravur":"lasergravur-holz.html","personalisiert":"personalisierte-geschenke.html","leinwand":"wandbilder-dekoration.html","plott":"folien-textildesign.html","einzel":"kreative-einzelstuecke.html","lederlabels":"lederlabels.html"};
+  if (Object.hasOwn(categories, galleryKey)) {
+    location.replace(categories[galleryKey]);
+    return;
+  }
+
   const container = document.getElementById("imageGrid");
   const title = document.getElementById("galleryTitle");
   const description = document.getElementById("galleryDescription");

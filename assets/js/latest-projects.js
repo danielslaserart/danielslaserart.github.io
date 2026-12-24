@@ -3,12 +3,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!grid) return;
 
   const categoryPages = [
-    { url: "lasergravur-holz.html", name: "Holzgravuren" },
+    { url: "lasergravur-holz.html", name: "Lasergravuren" },
     { url: "personalisierte-geschenke.html", name: "Personalisierte Geschenke" },
     { url: "lederlabels.html", name: "Lederlabels & Kunstleder" },
     { url: "wandbilder-dekoration.html", name: "Wandbilder & Dekoration" },
-    { url: "folien-textildesign.html", name: "Folien & Textildesign" },
-    { url: "kreative-einzelstuecke.html", name: "Kreative Einzelstücke" },
+    { url: "folien-textildesign.html", name: "Beschriftungen & Plotterdesign" },
+    { url: "kreative-einzelstuecke.html", name: "Schwibbögen & Lichtkunst" },
     { url: "besondere-projekte.html", name: "Besondere Projekte" }
   ];
 

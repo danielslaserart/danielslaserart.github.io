@@ -543,3 +543,8 @@
 .idea-highlight-card .btn-primary {
   box-shadow: 0 12px 28px rgba(255, 122, 24, 0.28);
 }
+
+/* Galerieübersicht: sechs Kategorien auf Desktop in zwei Reihen */
+@media (min-width: 861px) {
+  #galerie .category-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
