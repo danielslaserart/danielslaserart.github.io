@@ -13,30 +13,54 @@
   <link rel="stylesheet" href="assets/css/components.css" />
   <link rel="stylesheet" href="assets/css/pages/home.css" />
   <style>
-    .business-intro .lead { max-width: 46rem; }
-    .business-jump { margin-top: 20px; }
-    .business-group { scroll-margin-top: 85px; }
-    .business-group .container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 28px; align-items: start; }
-    .business-offerings { padding-left: 1.25rem; margin: 18px 0 0; color: var(--text); line-height: 1.6; }
-    .business-offerings li + li { margin-top: .5rem; }
-    .business-references { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
-    .business-references .gallery-thumb { aspect-ratio: 1 / 1; object-fit: cover; }
-    .business-references .reference-category { color: var(--accent-gold); font-size: .82rem; font-weight: 700; margin-bottom: 5px; }
-    .reference-gallery-link { text-decoration: underline; font-size: .85rem; margin-top: 10px; }
-    .business-contact-link { padding-top: 12px; }
-    @media (max-width: 860px) {
-      .business-group .container { grid-template-columns: 1fr; gap: 20px; }
-      .business-references { gap: 12px; }
-      .business-jump { gap: 8px; }
-      .business-jump .btn { padding: 10px 12px; min-height: 42px; font-size: .9rem; }
-      .business-references .special-project-card h3 { font-size: 1rem; }
+    .business-intro { padding-bottom: 12px; }
+    .business-intro .lead { max-width: 46rem; margin-bottom: 0; }
+    .business-portfolio { padding-top: 12px; }
+    .portfolio-stack { display:grid; gap:14px; }
+    .business-group { scroll-margin-top:85px; border-radius:20px; }
+    .business-group summary { display:grid; grid-template-columns:116px minmax(0,1fr) auto; gap:18px; align-items:center; padding:14px; cursor:pointer; list-style:none; }
+    .business-group summary::-webkit-details-marker { display:none; }
+    .business-group summary::after { content:""; width:11px; height:11px; border-right:2px solid var(--accent-gold); border-bottom:2px solid var(--accent-gold); transform:rotate(45deg); margin:0 12px 6px 6px; transition:transform .2s ease; }
+    .business-group[open] summary::after { transform:rotate(225deg); margin-bottom:0; }
+    .business-group summary:focus-visible, .reference-tile:focus-visible, .more-projects:focus-visible { outline:2px solid var(--accent-gold); outline-offset:-4px; }
+    .portfolio-preview { width:100%; aspect-ratio:4/3; object-fit:contain; background:#1b100e; border-radius:12px; }
+    .group-title { display:block; font-size:clamp(1.2rem,2.4vw,1.8rem); line-height:1.2; font-weight:800; }
+    .group-subtitle { display:block; font-size:.94rem; color:var(--muted); line-height:1.4; margin-top:5px; }
+    .group-count { display:block; font-size:.84rem; color:var(--accent-gold); font-weight:700; margin-top:5px; }
+    .group-body { padding:18px; border-top:1px solid var(--line); }
+    .business-offerings { padding-left:1.15rem; margin:0 0 18px; color:var(--muted); line-height:1.55; }
+    .business-offerings li+li { margin-top:.3rem; }
+    .reference-heading { margin:0 0 10px; font-size:1.05rem; font-weight:800; color:var(--text); }
+    .business-references { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; align-items:stretch; }
+    .reference-tile { display:flex; flex-direction:column; min-width:0; border-radius:14px; transition:border-color .2s,transform .2s; }
+    .reference-tile:hover { border-color:var(--accent-gold); transform:translateY(-2px); }
+    .reference-tile img { width:100%; aspect-ratio:4/3; object-fit:contain; background:#1b100e; }
+    .reference-copy { display:flex; flex-direction:column; flex:1; padding:12px; min-width:0; }
+    .reference-copy h3 { font-size:1rem; line-height:1.25; margin:0 0 5px; overflow-wrap:anywhere; }
+    .reference-copy p { font-size:.85rem; line-height:1.35; margin:0 0 9px; }
+    .reference-action { display:block; margin-top:auto; color:var(--accent-gold); font-size:.83rem; font-weight:700; }
+    .business-group [hidden] { display:none !important; }
+    .more-projects { display:flex; margin:16px auto 0; }
+    .business-contact-link { padding-top:0; }
+    @media (max-width:860px) {
+      .business-intro { padding-top:24px; }
+      .business-intro h1 { font-size:clamp(1.85rem,7.2vw,2.7rem); margin-bottom:10px; }
+      .business-intro .lead { font-size:.98rem; line-height:1.5; }
+      .business-group summary { grid-template-columns:84px minmax(0,1fr) auto; padding:10px; gap:10px; }
+      .business-group summary::after { width:9px; height:9px; margin-right:6px; }
+      .group-title { font-size:1.08rem; }
+      .group-subtitle { font-size:.82rem; }
+      .group-count { font-size:.78rem; }
+      .group-body { padding:12px; }
+      .business-offerings { font-size:.93rem; }
+      .business-references { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+      .reference-copy { padding:9px; }
+      .reference-copy h3 { font-size:.91rem; }
+      .reference-copy p { font-size:.78rem; }
+      .reference-action { font-size:.78rem; }
     }
-    @media (max-width: 479px) {
-      .business-references { grid-template-columns: 1fr; }
-      .business-references .special-project-card .card-body { padding: 16px; }
-      .business-references .special-project-card p { font-size: .95rem; line-height: 1.5; }
-      .business-references .special-project-card .reference-category { font-size: .82rem; }
-      .business-references .special-project-card .project-btn { font-size: .9rem; min-height: 44px; }
+    @media (prefers-reduced-motion:reduce) {
+      .reference-tile,.business-group summary::after { transition:none; }
     }
   </style>
 </head>
@@ -64,102 +88,130 @@
       <p class="section-kicker">Deine Idee – mein Handwerk</p>
       <h1>Für Firmen, Vereine &amp; Einrichtungen</h1>
       <p class="lead">Individuelle Lasergravuren, kreative Sonderanfertigungen und persönliche Geschenke aus Meerane. Ob ein Einzelstück oder eine kleine Serie: Gemeinsam finden wir eine Lösung, die zu euch passt.</p>
-      <nav class="cta-row business-jump" aria-label="Zielgruppen">
-        <a class="btn btn-secondary" href="#unternehmen">Unternehmen</a>
-        <a class="btn btn-secondary" href="#vereine">Vereine</a>
-        <a class="btn btn-secondary" href="#einrichtungen">Kitas, Schulen &amp; Einrichtungen</a>
-      </nav>
+
     </div>
   </section>
-  <section class="section business-group" id="unternehmen">
-    <div class="container">
-      <div>
-        <h2>Für Unternehmen</h2>
-        <p>Ein Firmenlogo, ein besonderes Geschenk oder ein individueller Blickfang für dein Geschäft: Ich gestalte nach deinen Vorstellungen.</p>
-        <ul class="business-offerings">
-          <li>Firmenlogos und beleuchtete Werbeschilder</li>
-          <li>Mitarbeiter- und Kundengeschenke</li>
-          <li>Jubiläumsgeschenke und individuelle Werbeartikel</li>
-        </ul>
-      </div>
-      <div class="business-references" aria-label="Projektbeispiele">
-          <article class="card special-project-card">
-            <img class="gallery-thumb" src="assets/images/kreative-einzelstuecke/mediamarkt-20-jahre-nachher.webp" alt="Gravierte Baumscheibe zum Jubiläum von MediaMarkt Meerane" loading="lazy" />
-            <div class="card-body">
-              <p class="reference-category">Lasergravuren</p>
-              <h3>20 Jahre MediaMarkt Meerane</h3>
-              <p>Gravierte Baumscheibe als Jubiläumsgeschenk.</p>
-              <a class="btn btn-secondary project-btn" href="besondere-projekte.html#mediamarkt-20-jahre">Projekt anschauen</a>
-              <a class="reference-gallery-link" href="lasergravur-holz.html#mediamarkt-20-jahre">In der Galerie ansehen</a>
-            </div>
-          </article>
-          <article class="card special-project-card">
-            <img class="gallery-thumb" src="assets/images/kreative-einzelstuecke/hairzstueck-mooswand-hauptbild.webp" alt="Beleuchtetes Salon-Schild für Hairzstück" loading="lazy" />
-            <div class="card-body">
-              <p class="reference-category">Schwibbögen &amp; Lichtkunst</p>
-              <h3>Hairzstück</h3>
-              <p>Ergänzung eines vorhandenen Moospanels mit Schriftzügen und passender Beleuchtung.</p>
-              <a class="btn btn-secondary project-btn" href="kreative-einzelstuecke.html#hairzstueck-mooswand">Projekt anschauen</a>
-            </div>
-          </article>
-      </div>
-    </div>
-  </section>
-  <section class="section business-group" id="vereine">
-    <div class="container">
-      <div>
-        <h2>Für Vereine</h2>
-        <p>Ob als Vereinsdekoration, persönliches Dankeschön oder Erinnerung an einen besonderen Moment: Euer Motiv steht im Mittelpunkt.</p>
-        <ul class="business-offerings">
-          <li>Vereinswappen und personalisierte Fanartikel</li>
-          <li>Ehrungen, Pokale und Trainergeschenke</li>
-          <li>Individuelle Vereinsdekoration</li>
-        </ul>
-      </div>
-      <div class="business-references" aria-label="Projektbeispiele">
-          <article class="card special-project-card">
-            <img class="gallery-thumb" src="assets/images/kreative-einzelstuecke/svm-woelfe-schwibbogen.webp" alt="SVM-Wölfe-Schwibbogen mit Vereinswappen" loading="lazy" />
-            <div class="card-body">
-              <p class="reference-category">Schwibbögen &amp; Lichtkunst</p>
-              <h3>SVM-Wölfe</h3>
-              <p>Individueller, mehrschichtiger Schwibbogen mit Vereinsmotiv und Beleuchtung.</p>
-              <a class="btn btn-secondary project-btn" href="kreative-einzelstuecke.html#svm-woelfe-schwibbogen">Projekt anschauen</a>
-            </div>
-          </article>
-          <article class="card special-project-card">
-            <img class="gallery-thumb" src="assets/images/personalisierte-geschenke/dankeschoen-eispiraten-arche-noah-meerane.webp" alt="Holzbogen mit den Maskottchen Crimmel und Fritzi" loading="lazy" />
-            <div class="card-body">
-              <p class="reference-category">Personalisierte Geschenke</p>
-              <h3>Dankeschön für die Eispiraten</h3>
-              <p>Ein besonderer Holzbogen der Kinder der Kita Arche Noah als Dankeschön an die Eispiraten.</p>
-              <a class="btn btn-secondary project-btn" href="personalisierte-geschenke.html#dankeschoen-eispiraten-arche-noah-meerane">Projekt anschauen</a>
-            </div>
-          </article>
-      </div>
-    </div>
-  </section>
-  <section class="section business-group" id="einrichtungen">
-    <div class="container">
-      <div>
-        <h2>Für Kitas, Schulen &amp; Einrichtungen</h2>
-        <p>Kreative Einzelstücke für euren Alltag, besondere Feste und gemeinsame Erlebnisse.</p>
-        <ul class="business-offerings">
-          <li>Namensschilder und Wegweiser</li>
-          <li>Dekoration für Feste und Veranstaltungen</li>
-          <li>Abschieds- und Dankeschöngeschenke</li>
-        </ul>
-      </div>
-      <div class="business-references" aria-label="Projektbeispiele">
-          <article class="card special-project-card">
-            <img class="gallery-thumb" src="assets/images/besondere-projekte/alice-krocket/gesamtprojekt.webp" alt="Alice-im-Wunderland-Krocketspiel mit Wegweisern, Flamingos und Schatzkiste" loading="lazy" />
-            <div class="card-body">
-              <p class="reference-category">Besondere Projekte</p>
-              <h3>Alice im Wunderland – Kita Arche Noah</h3>
-              <p>Handgefertigte Kulissen, Wegweiser, Flamingo-Krocketschläger und eine Schatzkiste für das Lichterfest.</p>
-              <a class="btn btn-secondary project-btn" href="besondere-projekte.html#alice-im-wunderland">Projekt anschauen</a>
-            </div>
-          </article>
-      </div>
+  <section class="section business-portfolio" aria-label="Referenzportfolio">
+    <div class="container portfolio-stack">
+      <details class="card business-group" id="unternehmen" name="business-portfolio">
+        <summary>
+          <img class="portfolio-preview" src="assets/images/kreative-einzelstuecke/mediamarkt-20-jahre-nachher.webp" alt="" />
+          <span>
+            <span class="group-title">Für Unternehmen</span>
+            <span class="group-subtitle">Logos, Beschriftungen & Geschenke</span>
+            <span class="group-count" data-count>3 Projekte</span>
+          </span>
+        </summary>
+        <div class="group-body">
+          <ul class="business-offerings">
+            <li>Firmenlogos und beleuchtete Werbeschilder</li>
+            <li>Mitarbeiter- und Kundengeschenke</li>
+            <li>Jubiläumsgeschenke und individuelle Werbeartikel</li>
+          </ul>
+          <p class="reference-heading">Ausgewählte Referenzen</p>
+          <div class="business-references">
+            <a class="card reference-tile" data-reference href="besondere-projekte.html#mediamarkt-20-jahre">
+              <img src="assets/images/kreative-einzelstuecke/mediamarkt-20-jahre-nachher.webp" alt="" loading="lazy" decoding="async" />
+              <div class="reference-copy">
+                <h3>20 Jahre MediaMarkt Meerane</h3>
+                <p>Jubiläumsgeschenk</p>
+                <span class="reference-action">Projekt ansehen <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+            <a class="card reference-tile" data-reference href="kreative-einzelstuecke.html#hairzstueck-mooswand">
+              <img src="assets/images/kreative-einzelstuecke/hairzstueck-mooswand-hauptbild.webp" alt="" loading="lazy" decoding="async" />
+              <div class="reference-copy">
+                <h3>Hairzstück – Salon-Schild</h3>
+                <p>Schriftzüge und Beleuchtung am Moospanel</p>
+                <span class="reference-action">Projekt ansehen <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+            <a class="card reference-tile" data-reference href="kreative-einzelstuecke.html#hairzstueck-wandbild">
+              <img src="assets/images/kreative-einzelstuecke/einzelstueck1.webp" alt="" loading="lazy" decoding="async" />
+              <div class="reference-copy">
+                <h3>Hairzstück – Holz-Wandbild</h3>
+                <p>Beleuchtetes Wandbild</p>
+                <span class="reference-action">Projekt ansehen <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </div>
+          <button type="button" class="btn btn-secondary more-projects" hidden>Weitere Projekte anzeigen</button>
+        </div>
+      </details>
+      <details class="card business-group" id="vereine" name="business-portfolio">
+        <summary>
+          <img class="portfolio-preview" src="assets/images/personalisierte-geschenke/trainerlicht-julius.webp" alt="" />
+          <span>
+            <span class="group-title">Für Vereine</span>
+            <span class="group-subtitle">Ehrungen, Vereinsmotive & Trainer-Geschenke</span>
+            <span class="group-count" data-count>2 Projekte</span>
+          </span>
+        </summary>
+        <div class="group-body">
+          <ul class="business-offerings">
+            <li>Vereinswappen und personalisierte Fanartikel</li>
+            <li>Ehrungen, Pokale und Trainergeschenke</li>
+            <li>Individuelle Vereinsdekoration</li>
+          </ul>
+          <p class="reference-heading">Ausgewählte Referenzen</p>
+          <div class="business-references">
+            <a class="card reference-tile" data-reference href="kreative-einzelstuecke.html#personalisierte-trainerlichter">
+              <img src="assets/images/personalisierte-geschenke/trainerlicht-julius.webp" alt="" loading="lazy" decoding="async" />
+              <div class="reference-copy">
+                <h3>MSV-Trainerbögen</h3>
+                <p>Lichtdekoration als Dankeschön für die Trainer</p>
+                <span class="reference-action">Projekt ansehen <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+            <a class="card reference-tile" data-reference href="besondere-projekte.html#trainerpfeife">
+              <img src="assets/images/kreative-einzelstuecke/trainer-pfeife-msv.webp" alt="" loading="lazy" decoding="async" />
+              <div class="reference-copy">
+                <h3>Trainerpfeife</h3>
+                <p>Persönliches Dankeschön mit Gravur</p>
+                <span class="reference-action">Projekt ansehen <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </div>
+          <button type="button" class="btn btn-secondary more-projects" hidden>Weitere Projekte anzeigen</button>
+        </div>
+      </details>
+      <details class="card business-group" id="einrichtungen" name="business-portfolio">
+        <summary>
+          <img class="portfolio-preview" src="assets/images/personalisierte-geschenke/dankeschoen-eispiraten-arche-noah-meerane.webp" alt="" />
+          <span>
+            <span class="group-title">Für Kitas, Schulen &amp; Einrichtungen</span>
+            <span class="group-subtitle">Gemeinsame Feste, Dekoration & Dankeschöns</span>
+            <span class="group-count" data-count>2 Projekte</span>
+          </span>
+        </summary>
+        <div class="group-body">
+          <ul class="business-offerings">
+            <li>Namensschilder und Wegweiser</li>
+            <li>Dekoration für Feste und Veranstaltungen</li>
+            <li>Abschieds- und Dankeschöngeschenke</li>
+          </ul>
+          <p class="reference-heading">Ausgewählte Referenzen</p>
+          <div class="business-references">
+            <a class="card reference-tile" data-reference href="personalisierte-geschenke.html#dankeschoen-eispiraten-arche-noah-meerane">
+              <img src="assets/images/personalisierte-geschenke/dankeschoen-eispiraten-arche-noah-meerane.webp" alt="" loading="lazy" decoding="async" />
+              <div class="reference-copy">
+                <h3>Dankeschön der Arche Noah</h3>
+                <p>Geschenk der Kita an die Eispiraten</p>
+                <span class="reference-action">Projekt ansehen <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+            <a class="card reference-tile" data-reference href="besondere-projekte.html#alice-im-wunderland">
+              <img src="assets/images/besondere-projekte/alice-krocket/gesamtprojekt.webp" alt="" loading="lazy" decoding="async" />
+              <div class="reference-copy">
+                <h3>Alice im Wunderland</h3>
+                <p>Krocketprojekt für das Lichterfest der Kita Arche Noah</p>
+                <span class="reference-action">Projekt ansehen <span aria-hidden="true">→</span></span>
+              </div>
+            </a>
+          </div>
+          <button type="button" class="btn btn-secondary more-projects" hidden>Weitere Projekte anzeigen</button>
+        </div>
+      </details>
     </div>
   </section>
   <div class="container business-contact-link cta-row">
@@ -176,6 +228,42 @@
     </div>
   </div>
 </footer>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const groups = Array.from(document.querySelectorAll('.business-group'));
+    const pageSize = 4;
+    groups.forEach(group => {
+      const tiles = Array.from(group.querySelectorAll('[data-reference]'));
+      const count = group.querySelector('[data-count]');
+      const more = group.querySelector('.more-projects');
+      let shown = pageSize;
+      count.textContent = tiles.length + (tiles.length === 1 ? ' Projekt' : ' Projekte');
+      const render = () => {
+        tiles.forEach((tile, index) => tile.hidden = index >= shown);
+        more.hidden = shown >= tiles.length;
+        more.textContent = 'Weitere Projekte anzeigen (' + Math.max(0, tiles.length - shown) + ')';
+      };
+      more.addEventListener('click', () => { shown += pageSize; render(); });
+      render();
+      group.addEventListener('toggle', () => {
+        if (!group.open) return;
+        // Fallback für Browser ohne Unterstützung für gruppierte details-Elemente.
+        groups.forEach(other => { if (other !== group && other.open) other.open = false; });
+        requestAnimationFrame(() => {
+          const top = group.getBoundingClientRect().top;
+          const header = document.querySelector('.site-header').getBoundingClientRect().height;
+          if (top < header || top > window.innerHeight - 80) group.scrollIntoView({block:'start'});
+        });
+      });
+    });
+    const openFromHash = () => {
+      const match = groups.find(group => '#' + group.id === location.hash);
+      if (match) match.open = true;
+    };
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
+  });
+</script>
 <script src="assets/js/main.js" defer></script>
 </body>
 </html>
