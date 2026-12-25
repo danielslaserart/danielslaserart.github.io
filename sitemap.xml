@@ -25,14 +25,6 @@
     <priority>0.8</priority>
   </url>
 
-  <!-- Shop -->
-  <url>
-    <loc>https://danielslaserart.de/shop.html</loc>
-    <lastmod>2026-06-22</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-
   <!-- SEO- und Kategorie-Seiten -->
   <url>
     <loc>https://danielslaserart.de/lasergravur-holz.html</loc>
