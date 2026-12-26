@@ -29,7 +29,7 @@
 
 <meta name="p:domain_verify" content="45e2b374c769b55a0c9c8aa22771f991"/>
   <link rel="stylesheet" href="assets/css/site-share.css" />
-  <link rel="stylesheet" href="assets/css/pages/home-compact.css" />
+  <link rel="stylesheet" href="assets/css/pages/home-compact.css?v=portrait-20261226" />
 </head>
 
 <body>
@@ -283,7 +283,12 @@
   personalisierte Geschenke und kreative Einzelstücke.
 </p>
             </div>
-            <img class="about-img" src="assets/images/hero/ueber-mich.webp" alt="Daniel bei der Arbeit bei der Lasergravur" loading="lazy" />
+            <button class="about-photo-trigger" id="about-photo-trigger" type="button" aria-label="Foto von Daniel vergrößern" aria-haspopup="dialog" aria-controls="about-photo-dialog">
+              <img class="about-img" src="assets/images/hero/ueber-mich.webp" alt="Daniel bei der Arbeit bei der Lasergravur" loading="lazy" />
+              <span class="about-photo-zoom" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M10.5 7.5v6M7.5 10.5h6"/></svg>
+              </span>
+            </button>
           </div>
           <details class="compact-disclosure compact-about-more">
             <summary>Mehr über mich</summary>
@@ -533,6 +538,33 @@ individuelle Lasergravuren und personalisierte Geschenke.
       </div>
     </section>
   </main>
+
+  <dialog id="about-photo-dialog" class="about-photo-dialog" aria-label="Foto von Daniel in vergrößerter Ansicht">
+    <form method="dialog" class="about-photo-controls">
+      <button type="submit" class="about-photo-close" aria-label="Vergrößerte Ansicht schließen" autofocus>×</button>
+    </form>
+    <img class="about-photo-full" src="assets/images/hero/ueber-mich.webp" alt="Daniel bei der Arbeit bei der Lasergravur" loading="lazy" />
+  </dialog>
+  <script>
+    (() => {
+      const trigger = document.getElementById('about-photo-trigger');
+      const dialog = document.getElementById('about-photo-dialog');
+      trigger.addEventListener('click', () => {
+        if (typeof dialog.showModal === 'function') {
+          dialog.showModal();
+        } else {
+          window.open('assets/images/hero/ueber-mich.webp', '_blank', 'noopener');
+        }
+      });
+      dialog.addEventListener('click', (event) => {
+        if (event.target !== dialog) return;
+        const bounds = dialog.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+      });
+      dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }));
+    })();
+  </script>
 
   <a class="floating-cta" 
 href="https://wa.me/4915147906749?text=Hallo%20👋%0A%0AIch%20habe%20eine%20Idee%20für%20eine%20Lasergravur.%20Kannst%20du%20mir%20helfen%3F">WhatsApp</a>

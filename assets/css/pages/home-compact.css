@@ -90,3 +90,36 @@ main > .section .section-head { margin-bottom:16px; }
   .trust-badge small { grid-column:2; }
   .premium-review-actions .btn { width:100%; }
 }
+
+/* Enlarged original portrait; no changes to the compact page layout. */
+.about-photo-trigger {
+  position:relative; display:grid; place-items:center; width:100%; min-width:0;
+  padding:0; border:0; border-radius:12px; background:transparent; color:var(--text);
+  cursor:zoom-in;
+}
+.about-photo-trigger:focus-visible { outline:2px solid var(--accent-gold); outline-offset:3px; }
+.about-photo-zoom {
+  position:absolute; right:6px; bottom:6px; display:grid; place-items:center;
+  width:30px; height:30px; border-radius:50%; color:#fff;
+  background:rgba(20,10,12,.82); border:1px solid rgba(255,255,255,.55);
+  pointer-events:none;
+}
+.about-photo-dialog {
+  box-sizing:border-box; width:fit-content; max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); margin:auto;
+  padding:10px; border:1px solid rgba(255,190,120,.35); border-radius:14px;
+  background:#190e17; color:#fff; overflow:auto;
+}
+.about-photo-dialog::backdrop { background:rgba(0,0,0,.85); }
+.about-photo-controls { display:flex; justify-content:flex-end; margin:0 0 8px; }
+.about-photo-close {
+  padding:0; width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,.45);
+  background:rgba(255,255,255,.09); color:#fff; font-size:30px; line-height:1;
+  cursor:pointer;
+}
+.about-photo-close:focus-visible { outline:2px solid var(--accent-gold); outline-offset:2px; }
+.about-photo-full {
+  display:block; width:auto; height:auto; margin:0 auto; object-fit:contain; border-radius:8px;
+  max-width:min(100%,1000px); max-height:calc(100vh - 110px); max-height:calc(100dvh - 110px);
+}
+body:has(#about-photo-dialog[open]) { overflow:hidden; }
