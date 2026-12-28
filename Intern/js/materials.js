@@ -4,7 +4,7 @@ function materialPriceHint(m,item){
   if(rate==null||!(item.unitPrice>0))return "";
   const price=num(item.unitPrice);
   const display=price<.1?(price*(1+rate/100)).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:5})+" €":euro(price+Math.round(price*rate+1e-8)/100);
-  return `<small style="display:block;color:#f5d399">Mit ${rate.toLocaleString("de-DE")} %: ${display}/${esc(item.unit)}</small>`;
+  return `<small style="display:block;color:#f5d399">Mit ${rate.toLocaleString("de-DE")} %: ${display}/${esc(item.unit)} vor Gewinnaufschlag</small>`;
 }
 import { $, num, euro, uid, esc, MATERIAL_CATEGORIES, inferMaterialCategory, inferMaterialUseCategory, inferMaterialActivities, categoryOptions, compressProjectImage } from "./utils.js?v=7.3";
 import { state, save } from "./storage.js?v=7.2";
