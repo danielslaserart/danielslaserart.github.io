@@ -1,5 +1,5 @@
 import { $, num, euro, uid } from "./utils.js?v=7.2";
-import { state, save, defaults, getRealProjects, graphicsBookedSeconds } from "./storage.js?v=7.2";
+import { state, save, flushCloudSave, defaults, getRealProjects, graphicsBookedSeconds } from "./storage.js?v=7.2";
 import { appAlert, appConfirm } from "./dialogs.js?v=7.2";
 let editingDesignId=null;
 
@@ -69,6 +69,10 @@ export function renderDesignStatistics(){
 $("resetDesignBtn")?.addEventListener("click",()=>resetDesign(true));
 $("designForm")?.addEventListener("submit",async event=>{
   event.preventDefault();
+  const form=event.currentTarget,submit=form.querySelector('button[type="submit"]');
+  if(form.dataset.saving)return;
+  form.dataset.saving="1";if(submit)submit.disabled=true;
+  try{
   const title=$("designProjectName").value.trim();
   const result=calculateDesign();
   if(!title){await appAlert("Bitte einen Projektnamen eingeben.");$("designProjectName").focus();return;}
@@ -93,8 +97,17 @@ $("designForm")?.addEventListener("submit",async event=>{
     created:existing?.created||now,updated:now
   };
   if(existing)state.projects[state.projects.indexOf(existing)]=project;else state.projects.unshift(project);
-  state.lastPrice=result.total;save();renderDesignStatistics();
+  state.lastPrice=result.total;editingDesignId=project.id;
+  try{
+    if(!save()||!await flushCloudSave())throw Error("Gesperrt");
+  }catch{
+    await appAlert("Bitte diesen Tab offen lassen und denselben Designauftrag erneut speichern. Unter System → Daten & Sicherung kannst du ein Backup herunterladen.","Speicherung nicht bestätigt");
+    return;
+  }
+  renderDesignStatistics();
+  if(editingDesignId!==project.id)return;
   if(await appConfirm("Gespeichert.\nMöchtest du eine neue Kalkulation starten?","Designauftrag gespeichert","Ja"))resetDesign(false);
+  }finally{delete form.dataset.saving;if(submit)submit.disabled=false;}
 });
 
 document.addEventListener("dla:load-design",event=>{

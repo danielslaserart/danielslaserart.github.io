@@ -394,7 +394,7 @@ function scheduleCloudSave(){
   if(!canWriteCloud())return;
   clearTimeout(saveTimer);
   setSyncStatus("Speichert …","busy");
-  saveTimer=setTimeout(()=>saveCloudState().catch(()=>{}),500);
+  saveTimer=setTimeout(()=>{saveTimer=null;saveCloudState().catch(()=>{});},900);
 }
 function isNeutralState(value){
   return !value||(
@@ -414,7 +414,35 @@ export function graphicsWorkshopOwner(){
 function canWriteCloud(){
   return Boolean(currentUser&&cloudReady&&cloudRecordLoaded&&securityState==="ready"&&!isNeutralState(state));
 }
-async function saveCloudState(payloadOverride=null,{confirmedMigration=false}={}){
+let writeQueue=Promise.resolve(), sessionGeneration=0, pendingWrites=0;
+function saveCloudState(payloadOverride=null,options={}){
+  const generation=sessionGeneration, owner=currentUser?.id;
+  pendingWrites++;
+  const active=()=>generation===sessionGeneration&&owner&&currentUser?.id===owner;
+  const task=writeQueue.then(async()=>{
+    for(let attempt=0;;attempt++){
+      if(!active())throw new Error("Sitzung geändert");
+      try{
+        const result=await writeCloudState(payloadOverride,options,active);
+        if(!active())throw new Error("Sitzung geändert");
+        if(pendingWrites===1&&!saveTimer)setSyncStatus("Gespeichert","ok");
+        return result;
+      }catch(error){
+        if(!active())throw error;
+        const timeout=error?.code==="57014"||/statement timeout/i.test(error?.message||"");
+        if(!timeout||attempt||options.confirmedMigration){
+          setSyncStatus(timeout?"Zeitüberschreitung":"Nicht gespeichert","error");
+          throw error;
+        }
+        setSyncStatus("Erneuter Versuch …","busy");
+        await new Promise(resolve=>setTimeout(resolve,1500));
+      }
+    }
+  }).finally(()=>{pendingWrites--;});
+  writeQueue=task.catch(()=>{});
+  return task;
+}
+async function writeCloudState(payloadOverride=null,{confirmedMigration=false}={},active){
   const payloadSource=payloadOverride||state;
   const migrationAllowed=confirmedMigration&&confirmedInitialTransfer&&currentUser&&securityState==="migrating";
   if(!canWriteCloud()&&!migrationAllowed)throw new Error("Cloud-Speicherung ist aus Sicherheitsgründen gesperrt.");
@@ -425,20 +453,20 @@ async function saveCloudState(payloadOverride=null,{confirmedMigration=false}={}
     customers:payloadSource.customers.map(customer=>({...customer,rating:Number(customer.rating??0)}))
   };
   const client=await createSupabaseClient();
+  if(!active())throw new Error("Sitzung geändert");
   const { data, error } = await client.from("app_state").upsert({
     user_id: currentUser.id,
     data: payload,
     updated_at: new Date().toISOString()
-  }, { onConflict: "user_id" }).select().single();
+  }, { onConflict: "user_id" }).select("updated_at").single();
+  if(!active())throw new Error("Sitzung geändert");
   if(error){
-    console.error("Kunde konnte nicht gespeichert werden:",error);
-    setSyncStatus("Fehler","error");
+    console.error("Cloud-Speicherung fehlgeschlagen",error.code);
     throw error;
   }else{
     await saveMonitoringSnapshot(client,payload).catch(monitoringError=>{
       console.warn("Datensparsame Auftragsprüfung konnte nicht aktualisiert werden:",monitoringError);
     });
-    setSyncStatus("Gespeichert","ok");
     return data;
   }
 }
@@ -561,6 +589,7 @@ function downloadBackup(source,data){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function resetActiveState(){
+  sessionGeneration++;
   clearTimeout(saveTimer);saveTimer=null;
   replaceState(structuredClone(defaults));
   document.dispatchEvent(new CustomEvent("dla:security-reset"));
