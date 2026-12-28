@@ -593,8 +593,8 @@ export function calculate(){
     minimumPrice:settings.minimumPrice,difficultyPercent:settings.difficulties?.[difficultyKey],risk:num($("riskSurcharge")?.value)
   };
   const recommendations=computePriceRecommendations(priceParts);
-  const breakdown={...recommendations.withWork,overheadPercent:customerObject?0:num(state.settings.overhead),reservePercent:customerObject?0:reservePercent,saleWithoutWork:recommendations.withoutWork.sale,costWithoutWork:recommendations.withoutWork.cost};
   const customerObject=orderType==="customerObject";
+  const breakdown={...recommendations.withWork,overheadPercent:customerObject?0:num(state.settings.overhead),reservePercent:customerObject?0:reservePercent,saleWithoutWork:recommendations.withoutWork.sale,costWithoutWork:recommendations.withoutWork.cost};
   ["resRoundingHeading","resActualProfitHeading","resCustomerMaterialRow","resOtherActualCostsRow","resRoundingRow","resActualProfitRow","resMarginRow","resSaleHeading"].forEach(id=>$(id)?.classList.add("hidden"));
   $("resCostHeading")?.classList.toggle("hidden",!customerObject);$("resPricePartsHeading")?.classList.toggle("hidden",!customerObject);
   $("resMaterialRow").classList.toggle("hidden",breakdown.material<=0);$("resConsumablesRow").classList.toggle("hidden",customerObject||breakdown.consumables<=0);
