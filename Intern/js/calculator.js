@@ -60,9 +60,9 @@ export function computePriceBreakdown(parts={}){
     const subtotalBeforeMinimum=cost+calculatedWorkPrice;
     const minimum=Math.max(0,num(parts.minimumPrice));
     const minimumApplied=subtotalBeforeMinimum<minimum;
-    const subtotal=Math.max(subtotalBeforeMinimum,minimum);
+    const subtotal=Math.max(subtotalBeforeMinimum,minimum)+(parts.materialPlan?.markup||0);
     const profitPercent=Math.max(0,num(parts.profitPercent));
-    const {profitMarkup,standardBase,standardMarkup}=splitMarkup(subtotal,profitPercent,parts.materialPlan);
+    const {profitMarkup,standardBase,standardMarkup}=splitMarkup(subtotal,profitPercent);
     const calculated=subtotal+profitMarkup;
     const recommended=parts.roundFn?parts.roundFn(calculated):calculated;
     return {material,consumables:0,baseFee,furtherSurcharges,paintFee,sandFee,glueFee,solderFee,machine,work,extra,reserve:0,difficulty,risk,express,
@@ -75,9 +75,9 @@ export function computePriceBreakdown(parts={}){
   const base=direct+overhead;
   const reserve=base*Math.max(0,num(parts.reservePercent))/100;
   const cost=base+reserve;
-  const subtotal=cost+paintFee+sandFee+glueFee+solderFee+express;
+  const subtotal=cost+(parts.materialPlan?.markup||0)+paintFee+sandFee+glueFee+solderFee+express;
   const profitPercent=Math.max(0,num(parts.profitPercent));
-  const {profitMarkup,standardBase,standardMarkup}=splitMarkup(subtotal,profitPercent,parts.materialPlan);
+  const {profitMarkup,standardBase,standardMarkup}=splitMarkup(subtotal,profitPercent);
   const calculated=subtotal+profitMarkup+individualization;
   const sale=parts.roundFn?parts.roundFn(calculated):calculated;
   return {material,consumables,machine,work,extra,paintFee,sandFee,glueFee,solderFee,express,individualization,reserve,cost,calculatedWorkPrice:paintFee+sandFee+glueFee+solderFee+express,subtotal,
