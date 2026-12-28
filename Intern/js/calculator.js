@@ -1,9 +1,9 @@
 import { $, num, euro, uid, esc } from "./utils.js?v=7.2";
-import { state, save, defaults } from "./storage.js?v=7.2";
+import { state, save, flushCloudSave, defaults } from "./storage.js?v=7.2";
 import { materialSelections, resolveMaterialSelection } from "./materials.js?v=7.5";
 import { renderCalculatorProfiles } from "./processing-profiles.js?v=7.2";
 import { renderProjects } from "./projects.js?v=7.2";
-import { appConfirm } from "./dialogs.js?v=7.2";
+import { appConfirm, appAlert } from "./dialogs.js?v=7.2";
 import { readAgreementForm, updateAgreementFormState, confirmUnderCostAgreement, normalizeAgreementFields } from "./customer-price-history.js?v=7.2";
 import { getPriceLadderData, renderPriceLadder } from "./price-ladder.js?v=7.2";
 import { renderProjectPositions, bindProjectPositions, projectPositions, normalizePosition, positionTotals } from "./project-positions.js?v=7.2";
@@ -343,7 +343,7 @@ export function renderCalculator(clear=false){
   $("projectName").value=clear?"":$("projectName").value;
   $("customerName").value=clear?"":$("customerName").value;
   if(clear){
-    editingProjectId=null;
+    setEditingProjectId(null);
     if($("projectNotes")) $("projectNotes").value="";
     if($("projectStatus")) $("projectStatus").value="offer";
     if($("projectTags")) $("projectTags").value="";
@@ -647,7 +647,13 @@ export function calculate(){
   $("calcForm").dataset.qty=qty;
 }
 $("calcForm").onsubmit=async e=>{
-  e.preventDefault();calculate();
+  e.preventDefault();
+  const form=$("calcForm"),submit=form.querySelector('button[type="submit"]');
+  if(form.dataset.saving)return;
+  form.dataset.saving="1";
+  if(submit)submit.disabled=true;
+  try{
+  calculate();
   const title=$("projectName").value.trim()||`${titles[state.activeModule]} ${new Date().toLocaleDateString("de-DE")}`;
   const machine=getMachine();
   const orderType=getOrderType(),customerObject=orderType==="customerObject";
@@ -701,14 +707,24 @@ $("calcForm").onsubmit=async e=>{
     const stockTarget=mainSel?.variantId?mainSel.baseMaterial.variants.find(v=>v.id===mainSel.variantId):mainSel;
     if(stockTarget?.trackStock&&used>0){stockTarget.stock=num(stockTarget.stock)-used;stockTarget.stockHistory=Array.isArray(stockTarget.stockHistory)?stockTarget.stockHistory:[];stockTarget.stockHistory.unshift({date:new Date().toISOString(),change:-used,reason:`Projekt: ${title}`});}
   }
-  state.lastPrice=project.sale;editingProjectId=null;if($("calcForm"))delete $("calcForm").dataset.editingProjectId;save();renderProjects();
+  state.lastPrice=project.sale;
+  setEditingProjectId(project.id);
+  try{
+    if(!save()||!await flushCloudSave())throw Error("Gesperrt");
+  }catch(error){
+    await appAlert("Die Cloud hat den Auftrag nicht bestätigt. Bitte diesen Tab offen lassen und denselben Auftrag erneut speichern. Unter System → Daten & Sicherung kannst du zusätzlich ein Backup herunterladen.","Speicherung nicht bestätigt");
+    return;
+  }
+  renderProjects();
+  if(editingProjectId!==project.id)return;
   if(await appConfirm(`${idx>=0?"Projekt aktualisiert.":"Projekt gespeichert."}\nMöchtest du eine neue Kalkulation starten?`,"Gespeichert","Ja"))document.dispatchEvent(new CustomEvent("dla:new-order",{detail:{module:state.activeModule}}));
+  }finally{delete form.dataset.saving;if(submit)submit.disabled=false;}
 };
 
 
 
 export function resetCalculatorState(){
-  editingProjectId=null;
+  setEditingProjectId(null);
   consumableSelections=[];
   calculatorPositionProject={module:state.activeModule,orderType:getOrderType(),positions:[]};
   productSize="medium";
