@@ -6,7 +6,7 @@ import { renderProjects } from "./projects.js?v=7.2";
 import { appConfirm, appAlert } from "./dialogs.js?v=7.2";
 import { readAgreementForm, updateAgreementFormState, confirmUnderCostAgreement, normalizeAgreementFields } from "./customer-price-history.js?v=7.2";
 import { getPriceLadderData, renderPriceLadder } from "./price-ladder.js?v=7.2";
-import { renderProjectPositions, bindProjectPositions, projectPositions, normalizePosition, positionTotals } from "./project-positions.js?v=7.2";
+import { renderProjectPositions, bindProjectPositions, projectPositions, normalizePosition, positionTotals, materialPlan, splitMarkup } from "./project-positions.js?v=7.2";
 let editingProjectId=null;
 let calculatorPositionProject={module:"3d",positions:[]};
 export function getOrderType(){return document.querySelector('input[name="orderType"]:checked')?.value||"own";}
@@ -62,11 +62,11 @@ export function computePriceBreakdown(parts={}){
     const minimumApplied=subtotalBeforeMinimum<minimum;
     const subtotal=Math.max(subtotalBeforeMinimum,minimum);
     const profitPercent=Math.max(0,num(parts.profitPercent));
-    const profitMarkup=subtotal*profitPercent/100;
+    const {profitMarkup,standardBase,standardMarkup}=splitMarkup(subtotal,profitPercent,parts.materialPlan);
     const calculated=subtotal+profitMarkup;
     const recommended=parts.roundFn?parts.roundFn(calculated):calculated;
     return {material,consumables:0,baseFee,furtherSurcharges,paintFee,sandFee,glueFee,solderFee,machine,work,extra,reserve:0,difficulty,risk,express,
-      cost,calculatedWorkPrice,subtotalBeforeMinimum,subtotal,priceBeforeProfit:subtotal,profitPercent,profitMarkup,
+      cost,calculatedWorkPrice,subtotalBeforeMinimum,subtotal,priceBeforeProfit:subtotal,profitPercent,profitMarkup,standardBase,standardMarkup,materialPlan:parts.materialPlan,
       calculated,minimum,minimumApplied,sale:recommended,profit:Math.max(0,recommended-cost)};
   }
   const material=Math.max(0,num(parts.material)),consumables=Math.max(0,num(parts.consumables)),machine=Math.max(0,num(parts.machine)),work=Math.max(0,num(parts.work)),extra=Math.max(0,num(parts.extra)),paintFee=Math.max(0,num(parts.paintFee)),sandFee=Math.max(0,num(parts.sandFee)),glueFee=Math.max(0,num(parts.glueFee)),solderFee=Math.max(0,num(parts.solderFee)),express=Math.max(0,num(parts.express)),individualization=Math.max(0,num(parts.individualization));
@@ -77,11 +77,11 @@ export function computePriceBreakdown(parts={}){
   const cost=base+reserve;
   const subtotal=cost+paintFee+sandFee+glueFee+solderFee+express;
   const profitPercent=Math.max(0,num(parts.profitPercent));
-  const profitMarkup=subtotal*profitPercent/100;
+  const {profitMarkup,standardBase,standardMarkup}=splitMarkup(subtotal,profitPercent,parts.materialPlan);
   const calculated=subtotal+profitMarkup+individualization;
   const sale=parts.roundFn?parts.roundFn(calculated):calculated;
   return {material,consumables,machine,work,extra,paintFee,sandFee,glueFee,solderFee,express,individualization,reserve,cost,calculatedWorkPrice:paintFee+sandFee+glueFee+solderFee+express,subtotal,
-    priceBeforeProfit:subtotal,profitPercent,profitMarkup,sale,profit:Math.max(0,sale-cost),
+    priceBeforeProfit:subtotal,profitPercent,profitMarkup,standardBase,standardMarkup,materialPlan:parts.materialPlan,sale,profit:Math.max(0,sale-cost),
     baseFee:0,difficulty:0,risk:0,calculated,minimum:0,minimumApplied:false};
 }
 export function computePriceRecommendations(parts={}){
@@ -503,7 +503,7 @@ function getMat(id){
 }
 export function rounded(v){
   const step=num(state.settings.rounding)||0.01;
-  return Math.ceil(v/step)*step;
+  return Math.ceil((v-1e-9)/step)*step;
 }
 function signedEuro(value){
   const clean=Math.abs(value)<.005?0:value;
@@ -583,7 +583,9 @@ export function calculate(){
   const profitPercent=$("profit")?.dataset.userEdited==="true"?num($("profit")?.value):estimatorPosition?.profitPercent!==undefined?num(estimatorPosition.profitPercent):enforcedProfit!==undefined?num(enforcedProfit):num(state.settings.profit);
   const reservePercent=$("reserve")?.dataset.userEdited==="true"?num($("reserve")?.value):estimatorPosition?.reservePercent!==undefined?num(estimatorPosition.reservePercent):enforcedReserve!==undefined?num(enforcedReserve):num(state.settings.reserve);
   const expressFee=orderType==="customerObject"?($("customerExpressEnabled")?.checked?num(settings.expressFee):0):($("expressEnabled")?.checked?num(settings.expressFee):0);
+  const extraRows=orderType==="own"?consumableSelections.map(row=>({id:row.materialId,cost:workshopCost(state.materials.find(m=>m.id===row.materialId),row.quantity)})):[];
   const priceParts={
+    materialPlan:materialPlan(calculatorPositionProject.positions,extraRows),
     orderType,material,consumables:orderType==="own"?consumables:0,machine,work,extra,individualization:orderType==="own"?individualizationSurcharge($("individualizationLevel")?.value):0,express:expressFee,paintFee:paintingSurcharge($("paintCoats")?.value,$("paintCustomFee")?.value),sandFee:$("sandEnabled")?.checked?num(state.settings.sandFee??2):0,glueFee:glueSurcharge($("glueEnabled")?.checked,$("glueSize")?.value,$("glueCount")?.value),solderFee:$("solderEnabled")?.checked?num(state.settings.solderFee??5):0,
     overheadPercent:state.settings.overhead,reservePercent,profitPercent,roundFn:rounded,
     baseFee:orderType==="customerObject"&&$("customerBaseFeeEnabled")?.checked?num(settings.baseFee):0,
@@ -591,7 +593,7 @@ export function calculate(){
     minimumPrice:settings.minimumPrice,difficultyPercent:settings.difficulties?.[difficultyKey],risk:num($("riskSurcharge")?.value)
   };
   const recommendations=computePriceRecommendations(priceParts);
-  const breakdown={...recommendations.withWork,saleWithoutWork:recommendations.withoutWork.sale,costWithoutWork:recommendations.withoutWork.cost};
+  const breakdown={...recommendations.withWork,overheadPercent:customerObject?0:num(state.settings.overhead),reservePercent:customerObject?0:reservePercent,saleWithoutWork:recommendations.withoutWork.sale,costWithoutWork:recommendations.withoutWork.cost};
   const customerObject=orderType==="customerObject";
   ["resRoundingHeading","resActualProfitHeading","resCustomerMaterialRow","resOtherActualCostsRow","resRoundingRow","resActualProfitRow","resMarginRow","resSaleHeading"].forEach(id=>$(id)?.classList.add("hidden"));
   $("resCostHeading")?.classList.toggle("hidden",!customerObject);$("resPricePartsHeading")?.classList.toggle("hidden",!customerObject);
