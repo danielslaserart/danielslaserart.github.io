@@ -72,9 +72,9 @@ export function categoryRate(category,settings=state.settings){
     const value=rates[category];
     return value==null||value===""?null:clamp(value);
   }
-  if(/^Filament |^Spezialfilament$/.test(category))return 30;
-  if(["LED & Beleuchtung","Netzteile & Stromversorgung","Widerstände","Schalter & Taster","Kabel & Steckverbinder","Batterien & Akkus","Elektronikmodule","Platinen & Bauteile"].includes(category))return 40;
-  const defaults={"Schiefer & Stein":70,Holz:50,"Acryl & Kunststoff":50,Rohlinge:50};
+  if(/^Filament |^Spezialfilament$/.test(category))return 20;
+  if(["LED & Beleuchtung","Netzteile & Stromversorgung","Widerstände","Schalter & Taster","Kabel & Steckverbinder","Batterien & Akkus","Elektronikmodule","Platinen & Bauteile"].includes(category))return 25;
+  const defaults={"Schiefer & Stein":40,Holz:30,"Acryl & Kunststoff":30,Rohlinge:30};
   return Object.hasOwn(defaults,category)?defaults[category]:null;
 }
 export function materialPlan(positions,extras=[],prior=null){
@@ -104,10 +104,10 @@ export function materialPlan(positions,extras=[],prior=null){
   }
   return {base,markup,groups:[...groups.values()],rows};
 }
-export function splitMarkup(subtotal,profitPercent,plan){
-  const standardBase=Math.max(0,subtotal-(plan?.base||0));
+export function splitMarkup(subtotal,profitPercent){
+  const standardBase=Math.max(0,subtotal);
   const standardMarkup=standardBase*profitPercent/100;
-  return {standardBase,standardMarkup,profitMarkup:standardMarkup+(plan?.markup||0)};
+  return {standardBase,standardMarkup,profitMarkup:standardMarkup};
 }
 export function positionTotals(project={}){
   const positions=projectPositions(project,false);const totals=positions.reduce((sum,p)=>{sum.material+=p.materialCost;sum.machine+=p.machineCost;sum.work+=p.workCost;sum.other+=p.otherCost;return sum;},{material:0,machine:0,work:0,other:0});
@@ -139,8 +139,8 @@ export function positionTotals(project={}){
   const glueEnabled=project.fields?.glueEnabled==="true"||project.fields?.glueEnabled===true,glueSize=project.fields?.glueSize||"medium",glueCount=Math.max(1,Math.floor(clamp(project.fields?.glueCount)||1)),glueFees=state.settings?.glueFees||{};
   totals.glueFee=glueEnabled?clamp(glueFees[glueSize]??glueFees.medium)*glueCount:clamp(project.pricingBreakdown?.glueFee);
   totals.solderFee=project.fields?.solderEnabled==="true"||project.fields?.solderEnabled===true?clamp(state.settings?.solderFee??5):clamp(project.pricingBreakdown?.solderFee);
-  totals.subtotal=totals.cost+totals.paintFee+totals.sandFee+totals.glueFee+totals.solderFee+clamp(project.pricingBreakdown?.express);
-  Object.assign(totals,splitMarkup(totals.subtotal,profitPercent,totals.materialPlan));
+  totals.subtotal=totals.cost+(totals.materialPlan?.markup||0)+totals.paintFee+totals.sandFee+totals.glueFee+totals.solderFee+clamp(project.pricingBreakdown?.express);
+  Object.assign(totals,splitMarkup(totals.subtotal,profitPercent));
   totals.calculated=totals.subtotal+totals.profitMarkup;
   totals.recommended=Math.ceil((totals.calculated-1e-9)/rounding)*rounding;
   totals.agreed=project.agreementPrice==null?null:clamp(project.agreementPrice);
