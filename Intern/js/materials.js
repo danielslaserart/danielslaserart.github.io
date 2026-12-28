@@ -213,16 +213,17 @@ document.addEventListener("dla:open-family-profile",event=>{
   const {familyId="",profileId=""}=event.detail||{};
   openFamilyProfileEditor(familyId,profileId);
 });
-function openMaterial(m=null,{variantId=""}={}){
+function openMaterial(m=null,{variantId="",preset=null,addVariant=false}={}){
+  const defaults=m||preset||{area:"3D-Druck",name:""};
   const variant=variantId?(m?.variants||[]).find(item=>item.id===variantId):null;
   $("materialDialogTitle").textContent=variant?`${m.name} – ${variant.name} bearbeiten`:m?`${m.name} bearbeiten`:"Material hinzufügen";
   $("materialId").value=m?.id||"";
   $("materialName").value=m?.name||"";
-  $("materialArea").value=m?.area||"3D-Druck";
-  $("materialUseCategory").value=inferMaterialUseCategory(m||{area:"3D-Druck"});
-  const suitableActivities=inferMaterialActivities(m||{area:"3D-Druck"});
+  $("materialArea").value=defaults.area||"3D-Druck";
+  $("materialUseCategory").value=inferMaterialUseCategory(defaults);
+  const suitableActivities=inferMaterialActivities(defaults);
   document.querySelectorAll("[data-material-activity]").forEach(cb=>cb.checked=suitableActivities.includes(cb.value));
-  renderMaterialCategorySelect(m?.category||inferMaterialCategory(m||{area:"3D-Druck",name:""}));
+  renderMaterialCategorySelect(defaults.category||inferMaterialCategory(defaults));
   $("materialSupplier").value=m?.supplier||"";
   $("materialManufacturer").value=m?.manufacturer||"";
   $("materialColor").value=m?.color||"";
@@ -230,12 +231,12 @@ function openMaterial(m=null,{variantId=""}={}){
   materialImageData=m?.image||"";renderMaterialImagePreview();
   $("materialWidth").value=m?.width||"";$("materialHeight").value=m?.height||"";$("materialDimensionUnit").value=m?.dimensionUnit||"cm";$("materialSheetCount").value=m?.sheetCount||1;
   $("materialPrice").value=m?.price??"";
-  $("materialQuantity").value=m?.quantity??"";
+  $("materialQuantity").value=defaults.quantity??"";
   $("materialSalePrice").value=m?.salePrice??"";
   $("materialStock").value=m?.stock??"";
   $("materialMinStock").value=m?.minStock??"";
   $("materialQrCode").value=m?.qrCode||"";
-  $("materialUnit").value=m?.unit||"g";
+  $("materialUnit").value=defaults.unit||"g";
   $("materialNote").value=m?.note||"";
   editingMaterialVariants=(m?.variants||[]).map(v=>normalizeVariant(v,m));renderMaterialVariantRows();toggleMaterialFamilyMode();
   if(variantId){
@@ -259,7 +260,20 @@ function openMaterial(m=null,{variantId=""}={}){
   renderMaterialProfileEditor(variantId||m?.id||"");
   $("materialEditorDangerZone").classList.toggle("hidden",!m);
   $("deleteMaterialInEditorBtn").dataset.materialId=m?.id||"";
+  if(addVariant){
+    const row=normalizeVariant({quantity:1,unit:m.variants[0]?.unit||m.unit,trackStock:false});
+    editingMaterialVariants.push(row);
+    renderMaterialVariantRows();
+    variantId=row.id;
+    $("materialDialogTitle").textContent=m.name+" – Variante hinzufügen";
+  }
   dialog.showModal();
+  if(addVariant){
+    const field=$("materialVariantRows").querySelector('[data-variant-row="'+(editingMaterialVariants.length-1)+'"] [data-v-field="name"]');
+    field.required=true;
+    field.focus({preventScroll:true});
+  }
+  if(preset)$("materialName").focus({preventScroll:true});
   scrollToMaterialEditor(variantId);
 }
 function previewUnit(){
@@ -294,6 +308,8 @@ $("materialForm").onsubmit=e=>{
   };
   const i=state.materials.findIndex(x=>x.id===item.id); if(i>=0) state.materials[i]=item; else state.materials.push(item);
   save();dialog.close();renderMaterials();
+  const savedGroup=[...$("materialList").querySelectorAll("[data-category]")].find(g=>g.dataset.category===inferMaterialCategory(item));
+  if(savedGroup)savedGroup.open=true;
 };
 const electronicsPresets={
  filament:{name:"WIYETY LED-Filament 300 mm, 3 V, 2200 K",category:"LED & Beleuchtung",price:16.99,quantity:10,unit:"Stück",note:"Amazon; 10er-Pack. Preis aus früherer Produktauswahl, bitte aktuellen Einkaufspreis prüfen."},
@@ -372,19 +388,30 @@ export function renderMaterials(){
   const groups=new Map();
   list.forEach(m=>{const c=inferMaterialCategory(m);if(!groups.has(c))groups.set(c,[]);groups.get(c).push(m)});
   $("materialList").innerHTML=list.length?[...groups.entries()].map(([cat,items],groupIndex)=>`
-    <details class="material-category card">
+    <details class="material-category card" data-category="${esc(cat)}">
       <summary><span>${esc(cat)}</span><small>${items.length} ${items.length===1?"Material":"Materialien"}</small></summary>
+      <div class="material-category-tools">${[...new Set(items.map(m=>m.area))].map(a=>`<button type="button" class="secondary small" data-add-category="${esc(cat)}" data-area="${esc(a)}">＋ Material hinzufügen${items.some(m=>m.area!==a)?" · "+esc(a):""}</button>`).join("")}</div>
       <div class="material-category-items">${items.map(m=>`
         <article class="material-item-compact ${(m.variants||[]).length?"material-family-item":""} ${(m.trackStock&&num(m.stock)<=num(m.minStock))||(m.variants||[]).some(v=>v.trackStock&&num(v.stock)<=num(v.minStock))?"low-stock":""}">
           ${(m.variants||[]).length?"":(m.image?`<img class="material-thumb" src="${m.image}" alt="">`:`<div class="material-thumb material-thumb-empty">${m.favorite?"★":"▦"}</div>`)}
           <div class="material-main"><div class="item-title">${m.favorite?"★ ":""}${esc(m.name)}</div><div class="item-meta">${esc(m.area)}${m.supplier?" · "+esc(m.supplier):""}${m.note?" · "+esc(m.note):""}</div><div class="material-role-tags">${(m.variants||[]).length?'<span>Materialfamilie</span>':''}${m.mainRole!==false?'<span>Hauptmaterial</span>':''}${m.consumableRole?'<span>Verbrauch</span>':''}${m.lastUsed?`<span>Zuletzt ${new Date(m.lastUsed).toLocaleDateString("de-DE")}</span>`:""}</div>
           ${(m.variants||[]).length?`<div class="variant-list">${m.variants.map(v=>`<div class="variant-card-mini">${v.image?`<img class="variant-mini-thumb" src="${v.image}" alt="">`:`<div class="variant-mini-thumb variant-image-placeholder">🖼️</div>`}<div><strong>${v.favorite?"★ ":""}${esc(v.name)}</strong><small>${euro(v.unitPrice)}/${esc(v.unit)}${v.trackStock?` · ${num(v.stock)} Stk.${num(v.stock)<=num(v.minStock)?' ⚠️':''}`:""}${v.properties?` · ${esc(v.properties)}`:""}${v.location?` · ${esc(v.location)}`:""}</small></div></div>`).join("")}</div>`:""}</div>
-          <div class="material-price-block"><strong>${(m.variants||[]).length?`${m.variants.length} Varianten`:euro(m.unitPrice)}</strong><small>${(m.variants||[]).length?"":`/${esc(m.unit)}`}</small></div>
+          <div class="material-price-block"><strong>${(m.variants||[]).length?`${m.variants.length} ${m.variants.length===1?"Variante":"Varianten"}`:euro(m.unitPrice)}</strong><small>${(m.variants||[]).length?"":`/${esc(m.unit)}`}</small></div>
           ${!(m.variants||[]).length?`<div class="material-action-row"><button data-favorite-material="${m.id}" class="ghost small">${m.favorite?"★":"☆"} ${esc(m.name)}</button><button data-stock-material="${m.id}" class="ghost small" ${m.trackStock?"":'disabled title="Bestandsverwaltung ist für dieses Material nicht aktiv"'}>± Bestand (${num(m.stock)})</button><button data-edit="${m.id}" class="ghost small">Bearbeiten</button></div>`:""}
-          ${(m.variants||[]).length?`<div class="material-variant-actions">${m.variants.map(v=>`<div class="variant-action-group"><div class="variant-action-row"><button data-favorite-variant="${m.id}::${v.id}" class="ghost small">${v.favorite?"★":"☆"} ${esc(v.name)}</button><button data-stock-variant="${m.id}::${v.id}" class="ghost small" ${v.trackStock?"":'disabled title="Bestandsverwaltung ist für diese Variante nicht aktiv"'}>± Bestand (${num(v.stock)})</button><button data-edit-variant="${m.id}::${v.id}" class="ghost small">Bearbeiten</button></div><div class="material-processing-profiles variant-profile-section" data-material-profile-section="${v.id}"></div></div>`).join("")}</div>`:""}
+          ${(m.variants||[]).length?`<div class="material-variant-actions"><button type="button" class="ghost small material-add-variant" data-add-variant="${esc(m.id)}">＋ Variante hinzufügen</button>${m.variants.map(v=>`<div class="variant-action-group"><div class="variant-action-row"><button data-favorite-variant="${m.id}::${v.id}" class="ghost small">${v.favorite?"★":"☆"} ${esc(v.name)}</button><button data-stock-variant="${m.id}::${v.id}" class="ghost small" ${v.trackStock?"":'disabled title="Bestandsverwaltung ist für diese Variante nicht aktiv"'}>± Bestand (${num(v.stock)})</button><button data-edit-variant="${m.id}::${v.id}" class="ghost small">Bearbeiten</button></div><div class="material-processing-profiles variant-profile-section" data-material-profile-section="${v.id}"></div></div>`).join("")}</div>`:""}
           ${!(m.variants||[]).length?`<div class="material-processing-profiles" data-material-profile-section="${m.id}"></div>`:""}
         </article>`).join("")}</div>
     </details>`).join(""):`<div class="empty-state">Keine passenden Materialien gefunden.</div>`;
+  $("materialList").querySelectorAll("[data-add-category]").forEach(b=>b.onclick=()=>{
+    const {area,addCategory:category}=b.dataset;
+    const units=new Set(state.materials.filter(m=>m.area===area&&inferMaterialCategory(m)===category).flatMap(m=>m.variants?.length?m.variants.map(v=>v.unit||m.unit):[m.unit]).filter(Boolean));
+    const unit=units.size===1?[...units][0]:area==="3D-Druck"?"g":"Stück";
+    openMaterial(null,{preset:{area,category,unit,quantity:unit==="Stück"?1:"",name:""}});
+  });
+  $("materialList").querySelectorAll("[data-add-variant]").forEach(b=>b.onclick=()=>{
+    const family=state.materials.find(m=>m.id===b.dataset.addVariant);
+    if(family?.variants?.length)openMaterial(family,{addVariant:true});
+  });
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openMaterialEditor(b.dataset.edit));
   document.querySelectorAll("[data-edit-variant]").forEach(b=>b.onclick=()=>{const [materialId,variantId]=b.dataset.editVariant.split("::");openMaterialEditor(materialId,variantId)});
   document.querySelectorAll("[data-favorite-material]").forEach(b=>b.onclick=()=>toggleFavorite(b.dataset.favoriteMaterial));
