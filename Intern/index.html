@@ -1034,6 +1034,12 @@
       <details class="settings-panel" open><summary><span>Preise &amp; Kalkulation</span><small>Gewinn, Stundenlohn, Reserve und Rundung</small></summary><div class="settings-panel-body field-grid">
         <label>Gewinnaufschlag (%)<input id="setProfit" type="number" step="any" inputmode="decimal"></label><label>Eigener Stundenlohn (€/h)<input id="setHourly" type="number" step="any" inputmode="decimal"></label><label>Fehler-/Ausschussreserve (%)<input id="setReserve" type="number" step="any" inputmode="decimal"></label><label>Standard-Verpackung (€)<input id="setPackaging" type="number" step="any" inputmode="decimal"></label><label>Lackier-/Beiz-Grundpauschale (€)<input id="setPaintBaseFee" type="number" min="0" step="any" inputmode="decimal"><small>Für die erste Schicht; jede weitere Schicht kostet 45 % davon.</small></label><label>Schleif-/Reinigungspauschale (€)<input id="setSandFee" type="number" min="0" step="any" inputmode="decimal"></label><label>Kleben klein (€)<input id="setGlueSmall" type="number" min="0" step="any" inputmode="decimal"></label><label>Kleben mittel (€)<input id="setGlueMedium" type="number" min="0" step="any" inputmode="decimal"></label><label>Kleben groß (€)<input id="setGlueLarge" type="number" min="0" step="any" inputmode="decimal"></label><label>Lötpauschale (€)<input id="setSolderFee" type="number" min="0" step="any" inputmode="decimal"></label><label>Gemeinkosten (%)<input id="setOverhead" type="number" min="0" step="any" inputmode="decimal"></label><label>Stromkosten (€/kWh)<input id="setElectricity" type="number" min="0" step="any" inputmode="decimal"></label><label>Preisrundung<select id="setRounding"><option value="0.01">Centgenau</option><option value="0.1">Auf 10 Cent</option><option value="0.5">Auf 50 Cent</option><option value="1">Auf volle Euro</option></select></label>
       </div></details>
+      <details class="settings-panel"><summary><span>Materialaufschläge</span><small>Prozent je Kategorie</small></summary>
+        <div class="settings-panel-body">
+          <p>Der Kategoriesatz ersetzt den allgemeinen Gewinnaufschlag auf den Einkaufspreis. Ein leeres Feld verwendet den allgemeinen Satz. Mit 0 % berechnest du das Material zum Einkaufspreis.</p>
+          <div class="field-grid" id="materialRates"></div>
+        </div>
+      </details>
       <details class="settings-panel"><summary><span>Maschinen &amp; Standards</span><small>Plotter, Presse und Vorauswahl</small></summary><div class="settings-panel-body field-grid">
         <label>Plotter Maschinenkosten (€/Min.)<input id="setPlotter" type="number" step="any" inputmode="decimal"></label><label>Transferpresse (€/Min.)<input id="setPresse" type="number" step="any" inputmode="decimal"></label><label>Standardmaschine<select id="setDefaultMachine"></select></label><label>Standardmaterial<select id="setDefaultMaterial"></select></label>
       </div></details>
@@ -1392,7 +1398,7 @@
 <script defer src="js/electronics-battery.js?v=3.0"></script>
 <script defer src="js/electronics-tabs.js?v=1.0"></script>
 <script type="importmap">
-{"imports":{"./js/storage.js?v=7.2":"./js/storage.js?v=8.1-cloud-confirm","./js/calculator.js?v=7.2":"./js/calculator.js?v=8.1-cloud-confirm","./js/design.js?v=7.2":"./js/design.js?v=8.1-cloud-confirm","./js/materials.js?v=7.2":"./js/materials.js?v=8.1-category-add","./js/papierkram-import.js?v=2.8":"./js/papierkram-import.js?v=2.9-address","./js/projects.js?v=7.2":"./js/projects.js?v=e0b510f"}}
+{"imports":{"./js/storage.js?v=7.2":"./js/storage.js?v=8.1-cloud-confirm","./js/calculator.js?v=7.2":"./js/calculator.js?v=8.1-material-rates","./js/design.js?v=7.2":"./js/design.js?v=8.1-cloud-confirm","./js/materials.js?v=7.2":"./js/materials.js?v=8.1-material-rates","./js/materials.js?v=7.5":"./js/materials.js?v=8.1-material-rates","./js/papierkram-import.js?v=2.8":"./js/papierkram-import.js?v=2.9-address","./js/projects.js?v=7.2":"./js/projects.js?v=8.1-material-rates","./js/settings.js?v=7.2":"./js/settings.js?v=8.1-material-rates","./js/price-ladder.js?v=7.2":"./js/price-ladder.js?v=8.1-material-rates","./js/project-positions.js?v=7.2":"./js/project-positions.js?v=8.1-material-rates"}}
 </script>
 <script type="module" src="js/app.js?v=9.4-papierkram"></script>
 <style>
