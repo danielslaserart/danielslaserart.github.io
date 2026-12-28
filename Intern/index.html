@@ -91,7 +91,14 @@
 #bwaTable .bwa-year-scroll tr>:nth-child(5){width:45%;text-align:right;white-space:nowrap}
 #bwaTable .bwa-year-scroll th,#bwaTable .bwa-year-scroll td{padding:12px 6px;font-size:.9rem}
 }
-</style></head>
+</style><style>
+.material-category-tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px 4px}
+.material-category-tools button,.material-variant-actions .material-add-variant{color:#f7d596;border:1px solid #97754588;border-radius:14px;background:#b88b3620;min-height:42px;padding:9px 14px;cursor:pointer}
+.material-variant-actions .material-add-variant{grid-column:1/-1;justify-self:start;margin:5px 0}
+.material-category-tools button:hover,.material-variant-actions .material-add-variant:hover{background:#b88b3644}
+@media(max-width:540px){.material-category-tools button,.material-variant-actions .material-add-variant{width:100%}}
+</style>
+</head>
 <body>
 <div id="authGate" class="auth-gate auth-pending">
   <div class="auth-card card">
@@ -1385,7 +1392,7 @@
 <script defer src="js/electronics-battery.js?v=3.0"></script>
 <script defer src="js/electronics-tabs.js?v=1.0"></script>
 <script type="importmap">
-{"imports":{"./js/papierkram-import.js?v=2.8":"./js/papierkram-import.js?v=2.9-address","./js/projects.js?v=7.2":"./js/projects.js?v=e0b510f"}}
+{"imports":{"./js/materials.js?v=7.2":"./js/materials.js?v=8.1-category-add","./js/papierkram-import.js?v=2.8":"./js/papierkram-import.js?v=2.9-address","./js/projects.js?v=7.2":"./js/projects.js?v=e0b510f"}}
 </script>
 <script type="module" src="js/app.js?v=9.4-papierkram"></script>
 <style>
