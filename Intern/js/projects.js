@@ -294,7 +294,7 @@ function currentCustomerCalculation(p){
   const profitPercent=Math.max(0,num(p.fields?.profit??storedBreakdown.profitPercent??state.settings?.profit??30));
   const rounding=Math.max(.01,num(p.calculationSnapshot?.pricingSettings?.rounding??state.settings?.rounding??.1));
   const roundFn=value=>Math.ceil((value-1e-9)/rounding)*rounding;
-  const recommendations=computePriceRecommendations({orderType:"customerObject",material,machine,work,extra,baseFee,furtherSurcharges,paintFee,sandFee,glueFee,solderFee,risk,express,difficultyPercent,minimumPrice:minimum,profitPercent,roundFn});
+  const recommendations=computePriceRecommendations({orderType:"customerObject",materialPlan:totals.materialPlan,material,machine,work,extra,baseFee,furtherSurcharges,paintFee,sandFee,glueFee,solderFee,risk,express,difficultyPercent,minimumPrice:minimum,profitPercent,roundFn});
   const breakdown={...storedBreakdown,...recommendations.withWork,saleWithoutWork:recommendations.withoutWork.sale};
   const {cost:selfCosts,calculatedWorkPrice,subtotal,profitMarkup,calculated,sale:recommended}=breakdown;
   const source={...p,cost:selfCosts,selfCosts,costCoveringMinimumPrice:selfCosts,calculatedWorkPrice,subtotal,
@@ -395,10 +395,11 @@ function projectChatGptText(p,ownRecommendations,t){
     }
     out.push("\nINTERNE GESAMTKALKULATION – Einzelposten oben bereits berücksichtigt");
     cost=b.cost??(Array.isArray(p.positions)?t.cost:getCostCoveringMinimumPrice(p));
-    for(const [label,v] of Object.entries({Material:b.material??t.material,Maschine:b.machine??t.machine,Arbeit:b.work??t.work,Sonstiges:b.extra??t.other,Reserve:b.reserve??t.reserve,Grundpauschale:b.baseFee,Risiko:b.risk,Schwierigkeitszuschlag:b.difficulty,Lackieren:b.paintFee??t.paintFee,Schleifen:t.sandFee,Kleben:t.glueFee,Löten:t.solderFee,Individualisierung:projectIndividualization(p),Express:b.express??p.pricingBreakdown?.express??p.expressSurcharge??0,"Weitere Zuschläge":b.furtherSurcharges,Gewinnaufschlag:b.profitMarkup}))add(label,money(v));
+    for(const [label,v] of Object.entries({Material:b.material??t.material,Maschine:b.machine??t.machine,Arbeit:b.work??t.work,Sonstiges:b.extra??t.other,Reserve:b.reserve??t.reserve,Grundpauschale:b.baseFee,Risiko:b.risk,Schwierigkeitszuschlag:b.difficulty,Lackieren:b.paintFee??t.paintFee,Schleifen:t.sandFee,Kleben:t.glueFee,Löten:t.solderFee,Individualisierung:projectIndividualization(p),Express:b.express??p.pricingBreakdown?.express??p.expressSurcharge??0,"Weitere Zuschläge":b.furtherSurcharges,Gewinnaufschlag:b.standardMarkup??b.profitMarkup}))add(label,money(v));
     if(num(b.minimum)>0)add("Mindestpreis",money(b.minimum));
     if(num(b.work??t.work)===0)out.push("Achtung – keine Arbeitskosten angesetzt. Zeitaufwand prüfen.");
-    if(has(b.profitPercent))add("Aufschlag in Prozent",b.profitPercent+" %");
+    for(const g of b.materialPlan?.groups||[])add("Materialaufschlag "+g.category+" ("+g.rate+" %)",money(g.markup));
+    if(has(b.profitPercent))add("Allgemeiner Aufschlag in Prozent",b.profitPercent+" %");
     for(const [label,tiers] of [["ohne Arbeitszeit",rec?.withoutWorkTiers],["mit Arbeitszeit",rec?.withWorkTiers]])if(tiers)add("Niedrig / Optimal / Premium "+label,[tiers.low,tiers.optimal,tiers.premium].map(money).join(" / "));
     add("Aktuelle Empfehlung",money(price));
   }
@@ -435,9 +436,9 @@ export function viewProject(id){
   const selfCosts=Array.isArray(p.positions)?currentPositionTotals.cost:getCostCoveringMinimumPrice(p);
   const ownProfitPercent=Math.max(0,num(p.fields?.profit??p.calculationSnapshot?.fields?.profit??p.calculationSnapshot?.pricingSettings?.profitPercent??state.settings?.profit??30));
   const priceStep=num(p.calculationSnapshot?.pricingSettings?.rounding??state.settings?.rounding)||.1;
-  const ownRecommendations=computePriceRecommendations({orderType:"own",material:currentPositionTotals.material,machine:currentPositionTotals.machine,work:currentPositionTotals.work,extra:currentPositionTotals.other,individualization:projectIndividualization(p),paintFee:currentPositionTotals.paintFee,sandFee:currentPositionTotals.sandFee,glueFee:currentPositionTotals.glueFee,solderFee:currentPositionTotals.solderFee,express:num(p.pricingBreakdown?.express),reservePercent:num(p.positionReservePercent??p.fields?.reserve??p.calculationSnapshot?.pricingSettings?.reservePercent??state.settings?.reserve),profitPercent:ownProfitPercent,roundFn:value=>Math.ceil((value-1e-9)/priceStep)*priceStep});
+  const ownRecommendations=computePriceRecommendations({orderType:"own",materialPlan:currentPositionTotals.materialPlan,consumables:currentPositionTotals.consumables,overheadPercent:p.pricingBreakdown?.overheadPercent,material:currentPositionTotals.material,machine:currentPositionTotals.machine,work:currentPositionTotals.work,extra:currentPositionTotals.other,individualization:projectIndividualization(p),paintFee:currentPositionTotals.paintFee,sandFee:currentPositionTotals.sandFee,glueFee:currentPositionTotals.glueFee,solderFee:currentPositionTotals.solderFee,express:num(p.pricingBreakdown?.express),reservePercent:num(p.positionReservePercent??p.fields?.reserve??p.calculationSnapshot?.pricingSettings?.reservePercent??state.settings?.reserve),profitPercent:ownProfitPercent,roundFn:value=>Math.ceil((value-1e-9)/priceStep)*priceStep});
   const ownBreakdown=ownRecommendations.withWork,ownRecommended=ownBreakdown.sale;
-  const ownPriceSource={...p,selfCosts:ownBreakdown.cost,cost:ownBreakdown.cost,costCoveringMinimumPrice:ownBreakdown.cost,calculatedWorkPrice:0,subtotal:ownBreakdown.cost,priceBeforeProfit:ownBreakdown.cost,profitPercent:ownProfitPercent,profitMarkup:ownBreakdown.profitMarkup,calculated:ownBreakdown.calculated,recommendedSalePrice:ownRecommended,recommendedPrice:ownRecommended,recommendedSalePriceWithoutWork:ownRecommendations.withoutWork.sale,pricingBreakdown:{...(p.pricingBreakdown||{}),...ownBreakdown,saleWithoutWork:ownRecommendations.withoutWork.sale}};
+  const ownPriceSource={...p,selfCosts:ownBreakdown.cost,cost:ownBreakdown.cost,costCoveringMinimumPrice:ownBreakdown.cost,calculatedWorkPrice:ownBreakdown.calculatedWorkPrice,subtotal:ownBreakdown.subtotal,priceBeforeProfit:ownBreakdown.subtotal,profitPercent:ownProfitPercent,profitMarkup:ownBreakdown.profitMarkup,calculated:ownBreakdown.calculated,recommendedSalePrice:ownRecommended,recommendedPrice:ownRecommended,recommendedSalePriceWithoutWork:ownRecommendations.withoutWork.sale,pricingBreakdown:{...(p.pricingBreakdown||{}),...ownBreakdown,saleWithoutWork:ownRecommendations.withoutWork.sale}};
   const cons=(p.consumables||[]).map(r=>{const m=state.materials.find(x=>x.id===r.materialId);return m?`<div><span>${esc(m.name)}</span><strong>${num(r.quantity)} ${esc(workshopUnit(m))}</strong></div>`:""}).join("");
   $("projectViewTitle").textContent=p.title||"Projekt";
   $("projectViewContent").innerHTML=`

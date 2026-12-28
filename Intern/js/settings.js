@@ -1,10 +1,16 @@
-import { $, num, esc, inferMaterialCategory, inferMaterialUseCategory } from "./utils.js?v=7.2";
+import { categoryRate } from "./project-positions.js?v=7.2";
+import { $, num, esc, MATERIAL_CATEGORIES, inferMaterialCategory, inferMaterialUseCategory } from "./utils.js?v=7.2";
 import { state, save, defaults, replaceState, normalizeProjectRecord, normalizeLearningRecord, normalizeProcessingProfiles, mergeSettings } from "./storage.js?v=7.2";
 import { renderMachines } from "./machines.js?v=7.2";
 import { renderMaterials } from "./materials.js?v=7.2";
 import { renderProjects } from "./projects.js?v=7.2";
 import { appAlert } from "./dialogs.js?v=7.2";
+function fillMaterialRates(){
+  const categories=[...new Set([...Object.values(MATERIAL_CATEGORIES).flat(),...state.materials.map(inferMaterialCategory),...Object.keys(state.settings.materialMarkups||{})])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"de"));
+  $("materialRates").innerHTML=categories.map(cat=>`<label>${esc(cat)}<input type="number" step="any" min="0" inputmode="decimal" data-rate-category="${esc(cat)}" value="${categoryRate(cat)??""}" placeholder="Allgemein"></label>`).join("");
+}
 export function fillSettings(){
+  fillMaterialRates();
   renderMachines();
   $("setProfit").value=state.settings.profit;$("setHourly").value=state.settings.hourly;$("setPlotter").value=state.settings.plotter;
   $("setPresse").value=state.settings.presse;$("setReserve").value=state.settings.reserve;$("setPackaging").value=state.settings.packaging;$("setRounding").value=String(state.settings.rounding);
@@ -24,7 +30,8 @@ export function fillSettings(){
 }
 $("settingsForm").onsubmit=e=>{
   e.preventDefault();
-  state.settings={...state.settings,profit:num($("setProfit").value),hourly:num($("setHourly").value),plotter:num($("setPlotter").value),presse:num($("setPresse").value),reserve:num($("setReserve").value),packaging:num($("setPackaging").value),paintBaseFee:num($("setPaintBaseFee").value),sandFee:num($("setSandFee").value),solderFee:num($("setSolderFee").value),glueFees:{small:num($("setGlueSmall").value),medium:num($("setGlueMedium").value),large:num($("setGlueLarge").value)},rounding:num($("setRounding").value),overhead:num($("setOverhead").value),electricity:num($("setElectricity").value),defaultMachine:$("setDefaultMachine").value,defaultMaterial:$("setDefaultMaterial").value,design:{hourlyRate:num($("setDesignHourly").value),minimumFee:num($("setDesignMinimum").value)},customerObject:{baseFee:num($("setCustomerBaseFee").value),minimumPrice:num($("setCustomerMinimum").value),expressFee:num($("setCustomerExpress").value),difficulties:{veryEasy:num($("setDifficultyVeryEasy").value),easy:num($("setDifficultyEasy").value),normal:num($("setDifficultyNormal").value),hard:num($("setDifficultyHard").value),veryHard:num($("setDifficultyVeryHard").value)},risks:{under50:num($("setRiskUnder50").value),from50To100:num($("setRisk50To100").value),from100To250:num($("setRisk100To250").value),from250To500:num($("setRisk250To500").value),over500:num($("setRiskOver500").value)}}};
+  const materialMarkups=Object.fromEntries([...$("materialRates").querySelectorAll("[data-rate-category]")].map(el=>[el.dataset.rateCategory,el.value===""?null:num(el.value)]));
+  state.settings={...state.settings,materialMarkups,profit:num($("setProfit").value),hourly:num($("setHourly").value),plotter:num($("setPlotter").value),presse:num($("setPresse").value),reserve:num($("setReserve").value),packaging:num($("setPackaging").value),paintBaseFee:num($("setPaintBaseFee").value),sandFee:num($("setSandFee").value),solderFee:num($("setSolderFee").value),glueFees:{small:num($("setGlueSmall").value),medium:num($("setGlueMedium").value),large:num($("setGlueLarge").value)},rounding:num($("setRounding").value),overhead:num($("setOverhead").value),electricity:num($("setElectricity").value),defaultMachine:$("setDefaultMachine").value,defaultMaterial:$("setDefaultMaterial").value,design:{hourlyRate:num($("setDesignHourly").value),minimumFee:num($("setDesignMinimum").value)},customerObject:{baseFee:num($("setCustomerBaseFee").value),minimumPrice:num($("setCustomerMinimum").value),expressFee:num($("setCustomerExpress").value),difficulties:{veryEasy:num($("setDifficultyVeryEasy").value),easy:num($("setDifficultyEasy").value),normal:num($("setDifficultyNormal").value),hard:num($("setDifficultyHard").value),veryHard:num($("setDifficultyVeryHard").value)},risks:{under50:num($("setRiskUnder50").value),from50To100:num($("setRisk50To100").value),from100To250:num($("setRisk100To250").value),from250To500:num($("setRisk250To500").value),over500:num($("setRiskOver500").value)}}};
   save();appAlert("Einstellungen gespeichert.");
 };
 

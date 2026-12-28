@@ -163,7 +163,7 @@ export function getPriceLadderData(source={}){
     agreementPrice,selfCosts,subtotal,recommendedSalePrice
   });
   return {selfCosts,costCoveringMinimumPrice:selfCosts,costItems,surchargeItems,totalSurcharges,individualization,
-    calculatedWorkPrice,subtotal,profitMarkup,profitPercent,roundingDifference,recommendedSalePrice,recommendedSalePriceWithoutWork,
+    calculatedWorkPrice,subtotal,profitMarkup,profitPercent,materialPlan:source.materialPlan??directBreakdown.materialPlan,standardMarkup:source.standardMarkup??directBreakdown.standardMarkup,standardBase:source.standardBase??directBreakdown.standardBase,roundingDifference,recommendedSalePrice,recommendedSalePriceWithoutWork,
     companyProfit,companyProfitPercent,status,agreementPrice,agreementProfit,agreementMargin,agreementStatus};
 }
 
@@ -241,7 +241,8 @@ export function renderPriceLadder(data,{heading=true,details=true}={}){
   return `<section class="price-ladder" aria-label="Preisübersicht">${heading?`<h4>PREISÜBERSICHT</h4>`:""}
     ${step("minimum","Selbstkosten",data.selfCosts,data.selfCosts===null?"Für dieses ältere Projekt nicht zuverlässig ermittelbar.":"Material, Maschine, Arbeitszeit und sonstige echte Kosten.",costDetails)}
     ${step("work","Kalkulierter Arbeitspreis",data.calculatedWorkPrice,data.calculatedWorkPrice===null?"Für dieses ältere Projekt nicht eindeutig ermittelbar.":"Nur Pauschalen und Zuschläge – ohne Selbstkosten.",surchargeDetails)}
-    ${step("neutral","Zwischensumme",data.subtotal,"Selbstkosten plus kalkulierter Arbeitspreis.")}
+    ${(data.materialPlan?.groups||[]).map(g=>step("work",`Materialaufschlag · ${g.category}`,g.markup,`${num(g.rate).toLocaleString("de-DE")} % auf ${euro(g.cost)} Einkaufspreis · Materialpreis ${euro(g.cost+g.markup)}`)).join("")}
+    ${step("neutral","Zwischensumme",data.subtotal,data.materialPlan?.markup?"Inklusive Materialaufschlag.":"Selbstkosten plus kalkulierter Arbeitspreis.")}
     ${step("work","Gewinnaufschlag",data.profitMarkup,profitDescription)}
     ${data.individualization?step("work","Individualisierung",data.individualization,"Pauschale für Entwurf und Einzelanfertigung – nach dem Gewinnaufschlag."):""}
     ${data.roundingDifference!==null&&cents(data.roundingDifference)!==0?step("neutral","Rundung",data.roundingDifference,"Anpassung auf den eingestellten Preis-Schritt."):""}
