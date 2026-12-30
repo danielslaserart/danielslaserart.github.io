@@ -15,6 +15,19 @@
   button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.7 10.5l6.6-3.9M8.7 13.5l6.6 3.9"/></svg>';
   nav.classList.add("share-enabled");
   menuToggle.before(button);
+  const social = document.createElement("div");
+  social.className = "site-social-links";
+  social.setAttribute("role", "group");
+  social.setAttribute("aria-label", "Daniel’s Laser Art in sozialen Medien");
+  social.innerHTML = `
+    <a class="site-social-link" href="https://www.facebook.com/Daniels.laser.art/" target="_blank" rel="noopener noreferrer" aria-label="Daniel’s Laser Art auf Facebook" title="Facebook">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M14.4 22v-9h3l.45-3.5H14.4V7.25c0-1.02.29-1.72 1.77-1.72H18V2.4c-.32-.04-1.42-.14-2.7-.14-2.67 0-4.5 1.63-4.5 4.63V9.5H8v3.5h2.8v9z"/></svg>
+    </a>
+    <a class="site-social-link" href="https://instagram.com/daniels.laser.art" target="_blank" rel="noopener noreferrer" aria-label="Daniel’s Laser Art auf Instagram" title="Instagram">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+    </a>`;
+  nav.classList.add("social-enabled");
+  button.before(social);
 
   const dialog = document.createElement("dialog");
   dialog.className = "site-share-dialog";

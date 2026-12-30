@@ -43,3 +43,43 @@
 .site-share-preview { display:block; margin:14px auto; width:min(160px,100%); height:auto; border-radius:12px; border:1px solid rgba(255,190,120,.22); }
 .site-share-dialog [hidden] { display:none !important; }
 .site-share-dialog button:disabled { opacity:.5; cursor:wait; }
+
+/* Direct social links; no remote icons or scripts. */
+.site-header .nav.share-enabled.social-enabled .site-social-links {
+  display:flex; align-items:center; flex:0 0 auto; gap:5px; margin-left:auto;
+}
+.site-social-link {
+  display:inline-flex; align-items:center; justify-content:center;
+  box-sizing:border-box; width:34px; min-height:42px; border-radius:10px;
+  color:var(--text); text-decoration:none;
+}
+.site-social-link svg { width:21px; height:21px; flex:none; }
+.site-social-link:hover, .site-social-link:focus-visible { color:var(--accent-gold); background:rgba(255,255,255,.07); }
+.site-social-link:focus-visible { outline:2px solid var(--accent-gold); outline-offset:1px; }
+.site-header .nav.share-enabled.social-enabled .site-share-button { margin-left:0; }
+@media (max-width:860px) {
+  .site-header .nav.share-enabled.social-enabled {
+    grid-template-columns:minmax(0,1fr) auto auto auto; column-gap:7px;
+  }
+  .share-enabled.social-enabled .site-social-links { order:2; margin-left:0; }
+  .share-enabled.social-enabled .site-share-button { order:3; }
+  .share-enabled.social-enabled .menu-toggle { order:4; }
+  .share-enabled.social-enabled .menu { order:5; }
+}
+@media (max-width:500px) {
+  .site-header .nav.share-enabled.social-enabled { column-gap:5px; }
+  .share-enabled.social-enabled .brand-logo { font-size:clamp(.65rem,3.35vw,.96rem); gap:3px; }
+  .share-enabled.social-enabled .brand-logo img { width:27px; height:27px; }
+  .share-enabled.social-enabled .site-social-links { gap:3px; }
+  .share-enabled.social-enabled .site-social-link { width:30px; min-height:38px; }
+  .share-enabled.social-enabled .site-social-link svg { width:20px; height:20px; }
+  .site-header .nav.share-enabled.social-enabled .site-share-button { width:36px; height:38px; }
+  .share-enabled.social-enabled .menu-toggle { min-height:38px; padding:0 9px; font-size:.82rem; }
+}
+@media (max-width:350px) {
+  .site-header .nav.share-enabled.social-enabled {
+    grid-template-columns:1fr auto auto; row-gap:7px;
+  }
+  .share-enabled.social-enabled .brand-logo { grid-column:1 / -1; font-size:.98rem; }
+  .share-enabled.social-enabled .site-social-links { justify-self:end; }
+}
