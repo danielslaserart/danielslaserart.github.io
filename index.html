@@ -46,6 +46,7 @@
       ]
     }
   </script>
+  <link rel="stylesheet" href="assets/css/project-search.css?v=20261231" />
 </head>
 
 <body>
@@ -117,6 +118,10 @@
             <h2>Beispiele meiner Arbeiten</h2>
             <p>Wähle eine Kategorie und sieh dir weitere Bilder an.</p>
           </div>
+          <button type="button" class="btn btn-secondary project-search-open" data-project-search-open aria-haspopup="dialog" aria-controls="project-search-dialog" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+            Projekte suchen
+          </button>
         </div>
 
         <div class="grid-3 category-grid">
@@ -598,5 +603,17 @@ href="https://wa.me/4915147906749?text=Hallo%20👋%0A%0AIch%20habe%20eine%20Ide
  
 <script src="assets/js/main.js" defer></script>
   <script src="assets/js/site-share.js?v=social-20261230" defer></script>
+
+  <dialog class="project-search-dialog" id="project-search-dialog" aria-labelledby="project-search-title">
+    <button class="project-search-close" type="button" data-project-search-close aria-label="Suche schließen">×</button>
+    <h2 id="project-search-title">Projekte suchen</h2>
+    <form role="search">
+      <input id="project-search-input" class="project-search-input" type="search" aria-label="Suchbegriff" placeholder="z. B. Schiefer, Becher, Schwibbogen" autocomplete="off" />
+    </form>
+    <p class="project-search-status" data-project-search-status role="status" aria-live="polite"></p>
+    <ul class="project-search-list" data-project-search-list></ul>
+    <button type="button" class="btn btn-secondary project-search-more" data-project-search-more hidden>Weitere Treffer anzeigen</button>
+  </dialog>
+  <script src="assets/js/project-search.js?v=20261231" defer></script>
 </body>
 </html>
