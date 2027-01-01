@@ -47,6 +47,28 @@
     }
   </script>
   <link rel="stylesheet" href="assets/css/project-search.css?v=20261231" />
+  <style>
+    #new-year-greeting[hidden] { display: none !important; }
+    #new-year-greeting {
+      box-sizing: border-box;
+      max-width: 100%;
+      margin: 0 0 18px;
+      padding: 12px 16px;
+      border: 1px solid rgba(255,179,71,.55);
+      border-radius: 12px;
+      background: rgba(24,16,10,.88);
+      color: #fff3e0;
+      line-height: 1.45;
+      overflow-wrap: break-word;
+    }
+    #new-year-greeting strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--accent-gold, #ffb347);
+      font-size: clamp(1.05rem, 3vw, 1.25rem);
+    }
+    #new-year-greeting span { display: block; font-size: .92rem; }
+  </style>
 </head>
 
 <body>
@@ -95,6 +117,26 @@
     <section class="hero" id="start">
       <div class="container hero-shell">
         <div class="hero-copy">
+          <div id="new-year-greeting" hidden>
+            <strong>✨ Frohes neues Jahr 2027! ✨</strong>
+            <span>Ich wünsche euch Gesundheit, Glück und viele kreative Ideen. Danke für euer Vertrauen!</span>
+          </div>
+          <script>
+(function () {
+  const greeting = document.getElementById('new-year-greeting');
+  const start = Date.parse('2027-01-01T00:00:00+01:00');
+  const end = Date.parse('2027-01-08T00:00:00+01:00');
+  let timer;
+  function refresh() {
+    clearTimeout(timer);
+    const now = Date.now();
+    greeting.hidden = now < start || now >= end;
+    if (now < end) timer = setTimeout(refresh, Math.min((now < start ? start : end) - now, 2147483647));
+  }
+  refresh();
+  document.addEventListener('visibilitychange', refresh);
+})();
+          </script>
           <p class="badge">Daniel’s Laser Art aus Meerane</p>
           <h1>Deine Idee – mein Handwerk</h1>
           <p class="lead">Individuelle Lasergravuren, personalisierte Geschenke und kreative Einzelanfertigungen aus Meerane. Ob Holz, Metall oder Schiefer: Ich setze deine Ideen mit viel Liebe zum Detail um.</p>
