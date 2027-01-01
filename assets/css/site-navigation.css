@@ -120,3 +120,44 @@
 @media(max-width:350px) {
   .site-header .nav .site-menu { max-height:calc(100dvh - 150px); }
 }
+
+/* Consistent gold header actions: same border and dark button surface. */
+.site-header .nav.share-enabled.social-enabled .site-social-link,
+.site-header .nav.share-enabled .site-share-button,
+.site-header .nav .menu-toggle {
+  box-sizing:border-box;
+  color:var(--accent-gold,#ffb347);
+  border:1px solid rgba(255,179,71,.55);
+  border-radius:12px;
+  background:rgba(255,255,255,.04);
+}
+.site-header .nav.share-enabled.social-enabled .site-social-link {
+  width:42px; height:42px; min-height:42px;
+}
+.site-header .nav.share-enabled.social-enabled .site-social-link:hover,
+.site-header .nav.share-enabled .site-share-button:hover,
+.site-header .nav .menu-toggle:hover,
+.site-header .nav.share-enabled.social-enabled .site-social-link:focus-visible,
+.site-header .nav.share-enabled .site-share-button:focus-visible,
+.site-header .nav .menu-toggle:focus-visible {
+  color:#ffd28a; border-color:var(--accent-gold,#ffb347);
+  background:rgba(255,179,71,.09);
+}
+.site-header .nav.share-enabled.social-enabled .site-social-link:focus-visible,
+.site-header .nav.share-enabled .site-share-button:focus-visible,
+.site-header .nav .menu-toggle:focus-visible {
+  outline:2px solid var(--accent-gold,#ffb347); outline-offset:2px;
+}
+@media (max-width:500px) {
+  .site-header .nav.share-enabled.social-enabled .site-social-link {
+    width:36px; height:38px; min-height:38px; border-radius:12px;
+  }
+}
+@media (max-width:370px) {
+  .site-header .nav.share-enabled.social-enabled {
+    grid-template-columns:1fr auto auto; row-gap:7px;
+  }
+  .share-enabled.social-enabled .brand-logo { grid-column:1 / -1; font-size:.98rem; }
+  .share-enabled.social-enabled .site-social-links { justify-self:end; }
+  .site-header .nav .site-menu { max-height:calc(100dvh - 150px); }
+}

@@ -68,8 +68,14 @@
       font-size: clamp(1.05rem, 3vw, 1.25rem);
     }
     #seasonal-greeting span { display: block; font-size: .92rem; }
+    #seasonal-greeting-mobile { display: flow-root; }
+    @media (max-width: 860px) {
+      #seasonal-greeting-mobile #seasonal-greeting { margin: 0 0 12px; padding: 10px 12px; }
+      #seasonal-greeting-mobile #seasonal-greeting strong { font-size: 1.05rem; }
+      #seasonal-greeting-mobile #seasonal-greeting span { font-size: .88rem; }
+    }
   </style>
-  <link rel="stylesheet" href="assets/css/site-navigation.css?v=20270101" />
+  <link rel="stylesheet" href="assets/css/site-navigation.css?v=gold-20270101" />
 </head>
 
 <body>
@@ -124,6 +130,7 @@
 
   <main>
     <section class="hero" id="start">
+      <div id="seasonal-greeting-mobile" class="container"></div>
       <div class="container hero-shell">
         <div class="hero-copy">
           <div id="seasonal-greeting" hidden>
@@ -134,6 +141,18 @@
 (function () {
   'use strict';
   const greeting = document.getElementById('seasonal-greeting');
+  const mobileHost = document.getElementById('seasonal-greeting-mobile');
+  const desktopHost = greeting.parentElement;
+  const mobileView = window.matchMedia('(max-width: 860px)');
+  function placeGreeting() {
+    if (mobileView.matches) {
+      if (greeting.parentElement !== mobileHost) mobileHost.appendChild(greeting);
+    } else if (greeting.parentElement !== desktopHost) {
+      desktopHost.prepend(greeting);
+    }
+  }
+  placeGreeting();
+  mobileView.addEventListener('change', placeGreeting);
   const title = greeting.querySelector('strong');
   const message = greeting.querySelector('span');
   const berlinDate = new Intl.DateTimeFormat('de-DE', {
