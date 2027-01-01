@@ -156,29 +156,31 @@
   }
   .share-enabled.social-enabled .brand-logo {
     grid-column:auto; min-width:0; gap:3px;
-    font-size:clamp(.65rem,3.3vw,.96rem);
+    font-size:clamp(.75rem,4vw,1.1rem);
   }
-  .share-enabled.social-enabled .brand-logo img { width:26px; height:26px; flex:none; }
+  .share-enabled.social-enabled .brand-logo img { width:34px; height:34px; flex:none; }
   .share-enabled.social-enabled .site-social-links { justify-self:auto; gap:3px; }
   .site-header .nav.share-enabled.social-enabled .site-social-link,
   .site-header .nav.share-enabled.social-enabled .site-share-button {
-    width:32px; height:38px; min-height:38px;
+    width:30px; height:34px; min-height:34px;
   }
   .site-header .nav.share-enabled.social-enabled .menu-toggle {
-    min-height:38px; padding:0 8px; font-size:.82rem;
+    min-height:34px; padding:0 7px; font-size:.76rem;
   }
+  .site-header .nav.share-enabled.social-enabled .site-social-link svg,
+  .site-header .nav.share-enabled.social-enabled .site-share-button svg { width:18px; height:18px; }
   .site-header .nav .site-menu { max-height:calc(100dvh - 100px); }
 }
 @media (max-width:350px) {
   .site-header .nav.share-enabled.social-enabled { column-gap:3px; }
-  .share-enabled.social-enabled .brand-logo { gap:2px; font-size:clamp(.60rem,3.15vw,.75rem); }
-  .share-enabled.social-enabled .brand-logo img { width:24px; height:24px; }
+  .share-enabled.social-enabled .brand-logo { gap:2px; font-size:clamp(.70rem,3.8vw,.9rem); }
+  .share-enabled.social-enabled .brand-logo img { width:30px; height:30px; }
   .share-enabled.social-enabled .site-social-links { gap:2px; }
   .site-header .nav.share-enabled.social-enabled .site-social-link,
   .site-header .nav.share-enabled.social-enabled .site-share-button {
-    width:30px; height:36px; min-height:36px;
+    width:29px; height:34px; min-height:34px;
   }
   .site-header .nav.share-enabled.social-enabled .menu-toggle {
-    min-height:36px; padding:0 6px; font-size:.78rem;
+    min-height:34px; padding:0 6px; font-size:.76rem;
   }
 }
