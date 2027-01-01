@@ -1,0 +1,122 @@
+/* Shared navigation: native disclosure, compact mobile layout. */
+.site-header .nav .site-menu {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: clamp(10px, 1.05vw, 16px);
+  font-size: .94rem;
+}
+.site-menu > a, .menu-work-group > summary {
+  white-space: nowrap;
+}
+.site-menu a:hover, .site-menu a:focus-visible,
+.menu-work-group > summary:hover, .menu-work-group > summary:focus-visible {
+  color: var(--accent-gold);
+}
+.site-menu a:focus-visible, .menu-work-group > summary:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.menu-work-group { position: relative; }
+.menu-work-group > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.menu-work-group > summary::-webkit-details-marker { display: none; }
+.menu-work-group > summary::after {
+  content: "";
+  width: 7px; height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.menu-work-group[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.menu-work-links {
+  position: absolute;
+  top: calc(100% + 13px);
+  left: -12px;
+  display: grid;
+  gap: 2px;
+  min-width: 205px;
+  padding: 8px;
+  background: #1b0b16;
+  border: 1px solid rgba(255,190,120,.24);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0,0,0,.4);
+}
+.menu-work-group:not([open]) > .menu-work-links { display: none; }
+.menu-work-links a {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.menu-work-links a:hover, .menu-work-links a:focus-visible {
+  background: rgba(255,255,255,.06);
+}
+
+/* At tablet widths the larger menu uses the existing mobile header pattern. */
+@media (min-width:861px) and (max-width:1180px) {
+  .site-header .nav { flex-wrap: wrap; }
+  .site-header .nav.share-enabled {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .site-header .nav.share-enabled.social-enabled {
+    grid-template-columns: minmax(0,1fr) auto auto auto;
+  }
+  .share-enabled .brand-logo { order:1; min-width:0; gap:5px; }
+  .share-enabled .site-share-button { order:2; margin-left:0; }
+  .share-enabled .menu-toggle { order:3; }
+  .share-enabled .menu { order:4; grid-column:1 / -1; }
+  .share-enabled.social-enabled .site-social-links { order:2; margin-left:0; }
+  .share-enabled.social-enabled .site-share-button { order:3; }
+  .share-enabled.social-enabled .menu-toggle { order:4; }
+  .share-enabled.social-enabled .menu { order:5; }
+}
+@media (max-width:1180px) {
+  .site-header .nav .menu-toggle {
+    display: inline-flex; align-items:center; justify-content:center;
+    min-height:42px; padding:0 14px; border-radius:12px;
+    border:1px solid rgba(255,190,120,.18);
+    background:rgba(255,255,255,.04); color:var(--text); font-weight:700;
+  }
+  .site-header .nav .site-menu {
+    display:none; width:100%; flex-direction:column; align-items:stretch;
+    gap:2px; padding:4px 0 5px;
+    max-height:calc(100dvh - 110px); overflow-y:auto; overscroll-behavior:contain;
+    font-size:1rem;
+  }
+  .site-header .nav .site-menu.open { display:flex; }
+  .site-menu > a, .menu-work-group > summary {
+    display:flex; align-items:center; min-height:44px; padding:8px 0;
+    white-space:normal;
+    box-sizing:border-box;
+  }
+  .menu-work-group > summary { justify-content:space-between; }
+  .menu-work-links {
+    position:static; min-width:0;
+    margin:0 0 2px 6px; padding:0 0 0 12px; gap:0;
+    background:transparent; border:0; border-left:1px solid rgba(255,190,120,.28);
+    border-radius:0; box-shadow:none;
+  }
+  .menu-work-links a {
+    display:flex; align-items:center; min-height:42px;
+    padding:7px 8px; white-space:normal; box-sizing:border-box;
+  }
+}
+@media (max-width:500px) {
+  .site-header .nav.share-enabled.social-enabled .menu-toggle {
+    min-height:38px; padding:0 9px; font-size:.82rem;
+  }
+}
+@media(max-width:350px) {
+  .site-header .nav .site-menu { max-height:calc(100dvh - 150px); }
+}

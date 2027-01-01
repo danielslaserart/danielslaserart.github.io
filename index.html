@@ -69,6 +69,7 @@
     }
     #seasonal-greeting span { display: block; font-size: .92rem; }
   </style>
+  <link rel="stylesheet" href="assets/css/site-navigation.css?v=20270101" />
 </head>
 
 <body>
@@ -80,12 +81,20 @@
       Daniel’s <span>Laser Art</span>
     </a>
    
-    <button class="menu-toggle" type="button" aria-expanded="false">Menü</button>
-    <nav class="menu">
-      <a href="index.html#galerie">Galerie</a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu">Menü</button>
+    <nav class="menu site-menu" id="site-menu" aria-label="Hauptnavigation">
+      <details class="menu-work-group">
+        <summary>Meine Arbeiten</summary>
+        <div class="menu-work-links">
+          <a href="index.html#galerie">Galerie</a>
+          <a href="neueste-arbeiten.html">Neueste Arbeiten</a>
+          <a href="besondere-projekte.html">Besondere Projekte</a>
+        </div>
+      </details>
       <a href="firmen-vereine.html">Firmen &amp; Vereine</a>
+      <a href="index.html#ueber-mich">Über mich</a>
       <a href="index.html#ablauf">Ablauf</a>
-      <a href="index.html#faq">FAQ</a>
+      <a href="index.html#faq">Häufige Fragen</a>
       <a href="index.html#kontakt">Kontakt</a>
     </nav>
   </div>
@@ -778,5 +787,6 @@ href="https://wa.me/4915147906749?text=Hallo%20👋%0A%0AIch%20habe%20eine%20Ide
     <button type="button" class="btn btn-secondary project-search-more" data-project-search-more hidden>Weitere Treffer anzeigen</button>
   </dialog>
   <script src="assets/js/project-search.js?v=20261231" defer></script>
+  <script src="assets/js/site-navigation.js?v=20270101" defer></script>
 </body>
 </html>
