@@ -148,16 +148,37 @@
 .site-header .nav .menu-toggle:focus-visible {
   outline:2px solid var(--accent-gold,#ffb347); outline-offset:2px;
 }
+/* Keep the brand and all four actions on a single phone-width row. */
 @media (max-width:500px) {
-  .site-header .nav.share-enabled.social-enabled .site-social-link {
-    width:36px; height:38px; min-height:38px; border-radius:12px;
-  }
-}
-@media (max-width:370px) {
   .site-header .nav.share-enabled.social-enabled {
-    grid-template-columns:1fr auto auto; row-gap:7px;
+    grid-template-columns:minmax(0,1fr) auto auto auto;
+    column-gap:4px; row-gap:6px; padding:10px 0;
   }
-  .share-enabled.social-enabled .brand-logo { grid-column:1 / -1; font-size:.98rem; }
-  .share-enabled.social-enabled .site-social-links { justify-self:end; }
-  .site-header .nav .site-menu { max-height:calc(100dvh - 150px); }
+  .share-enabled.social-enabled .brand-logo {
+    grid-column:auto; min-width:0; gap:3px;
+    font-size:clamp(.65rem,3.3vw,.96rem);
+  }
+  .share-enabled.social-enabled .brand-logo img { width:26px; height:26px; flex:none; }
+  .share-enabled.social-enabled .site-social-links { justify-self:auto; gap:3px; }
+  .site-header .nav.share-enabled.social-enabled .site-social-link,
+  .site-header .nav.share-enabled.social-enabled .site-share-button {
+    width:32px; height:38px; min-height:38px;
+  }
+  .site-header .nav.share-enabled.social-enabled .menu-toggle {
+    min-height:38px; padding:0 8px; font-size:.82rem;
+  }
+  .site-header .nav .site-menu { max-height:calc(100dvh - 100px); }
+}
+@media (max-width:350px) {
+  .site-header .nav.share-enabled.social-enabled { column-gap:3px; }
+  .share-enabled.social-enabled .brand-logo { gap:2px; font-size:clamp(.60rem,3.15vw,.75rem); }
+  .share-enabled.social-enabled .brand-logo img { width:24px; height:24px; }
+  .share-enabled.social-enabled .site-social-links { gap:2px; }
+  .site-header .nav.share-enabled.social-enabled .site-social-link,
+  .site-header .nav.share-enabled.social-enabled .site-share-button {
+    width:30px; height:36px; min-height:36px;
+  }
+  .site-header .nav.share-enabled.social-enabled .menu-toggle {
+    min-height:36px; padding:0 6px; font-size:.78rem;
+  }
 }
