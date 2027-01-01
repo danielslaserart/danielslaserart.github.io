@@ -75,17 +75,23 @@ if(!match)throw Error("Monatszeitraum nicht erkannt");
 const month=match.length===7?match[3]+"-"+match[2]:match[1]+"-"+match[2];
 if(match.length===7&&(match[2]!==match[5]||match[3]!==match[6])||match.length===5&&(match[1]!==match[3]||match[2]!==match[4]))throw Error("Nur einzelne volle Monats-BWAs importieren");
 const codes={};
+let wholeEuro=true;
 const wanted=new Set(["1020","1040","1045","1051","1060","1080","1090","1092","1280","1300","1320","1330","1340","1345","1355","1380",...Object.keys(costNames)]);
 for(const line of lines){
  const m=line.match(/^\s*(\d{4})\s+.+?\s+(-?[\d.]+(?:,\d{1,2})?)\s*$/);
  if(!m||!wanted.has(m[1]))continue;
+ if(m[2].includes(","))wholeEuro=false;
  const n=amount(m[2]);
  if(Object.hasOwn(codes,m[1])&&codes[m[1]]!==n)throw Error("Widersprüchliche BWA-Zeile "+m[1]);
  codes[m[1]]=n;
 }
 for(const k of ["1020","1051","1060","1280","1300","1380"])if(!Number.isFinite(codes[k]))throw Error("BWA-Zeile "+k+" fehlt – kein Import.");
 const revenue=codes["1020"],material=-codes["1060"],profit=codes["1380"],costs=-codes["1280"];
-if(Math.abs(revenue-material-costs-profit)>0.01)throw Error("BWA-Ergebnis stimmt nicht mit Umsatz, Material und Kosten überein. Bitte Sonderpositionen oder Rundung manuell prüfen.");
+// Four separately rounded amounts can differ by up to two euros.
+const cents=value=>Math.round(value*100);
+const difference=Math.abs(cents(revenue)-cents(material)-cents(costs)-cents(profit));
+const tolerance=wholeEuro?200:1;
+if(difference>tolerance)throw Error(`Das BWA-Ergebnis weicht um ${euro(difference/100)} ab. Zulässig sind ${euro(tolerance/100)}. Bitte Sonderpositionen und Beträge prüfen.`);
 
 return {month,filename:file.name,revenue,material,costs,profit,amounts:codes,updated:new Date().toISOString()}
 }
