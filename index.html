@@ -76,6 +76,7 @@
     }
   </style>
   <link rel="stylesheet" href="assets/css/site-navigation.css?v=brand-20270101" />
+  <link rel="stylesheet" href="assets/css/admin-stats.css?v=20270102" />
 </head>
 
 <body>
@@ -106,26 +107,45 @@
   </div>
 </header>
 
-  <!-- Geheimer Besucherzähler: nur sichtbar im Adminmodus (?dlart=hide) -->
-  <div id="visitorCounter" class="admin-counter" style="display:none;">
-    <div class="footer-stats admin-stats">
-      <div class="footer-stat admin-stat">
-        <span>Heute</span>
-        <strong id="statToday">–</strong>
+  <!-- Ausschluss eigener Besuche bleibt unabhängig von der Anmeldung erhalten. -->
+  <div id="visitorCounter" class="admin-counter" hidden>
+    <details id="dlaStats">
+      <summary><span>📊 Statistik</span><span id="dlaStatsToday">Anmelden</span><span class="dla-chevron" aria-hidden="true">⌄</span></summary>
+      <div class="dla-stats-inner">
+        <p id="dlaStatsStatus" role="status">Die Statistik ist nur nach Anmeldung sichtbar.</p>
+        <form id="dlaStatsLogin" method="post" autocomplete="on">
+          <label>E-Mail <input type="email" name="email" autocomplete="username" required></label>
+          <label>Passwort <input type="password" name="password" autocomplete="current-password" required></label>
+          <button type="submit">Mit Kalkulator-Konto anmelden</button>
+        </form>
+        <div id="dlaStatsData" hidden>
+          <div class="dla-stat-grid">
+            <div><span>Heute</span><strong id="statToday">–</strong></div>
+            <div><span>Woche</span><strong id="statWeek">–</strong></div>
+            <div><span>Monat</span><strong id="statMonth">–</strong></div>
+            <div><span>Gesamt</span><strong id="statTotal">–</strong></div>
+          </div>
+          <div class="dla-stats-controls">
+            <label>Zeitraum <select id="dlaStatsRange"><option value="7">7 Tage</option><option value="30" selected>30 Tage</option><option value="90">90 Tage</option></select></label>
+            <button type="button" id="dlaStatsRefresh">Aktualisieren</button>
+            <button type="button" id="dlaStatsLogout">Abmelden</button>
+          </div>
+          <p id="dlaStatsUpdated">–</p>
+          <h3>Entwicklung</h3>
+          <p id="dlaStatsCompare">–</p>
+          <div id="dlaStatsChart" class="dla-chart" aria-label="Besuche pro Tag"></div>
+          <p id="dlaStatsChartDates"></p>
+          <p class="dla-note">Abgeschlossene Tage bis gestern. Gezählt werden Besuche nach GoatCounters Zählmethode, nicht zwingend einzelne Personen.</p>
+          <div class="dla-stats-breakdowns">
+            <section><h3>Herkunft</h3><div id="dlaStatsRefs"></div></section>
+            <section><h3>Beliebte Seiten</h3><div id="dlaStatsPages"></div></section>
+            <section><h3>Bildschirmgrößen</h3><div id="dlaStatsDevices"></div></section>
+          </div>
+          <p class="dla-note">Nicht übermittelte Quellen können nicht zuverlässig zugeordnet werden.</p>
+          <button type="button" id="dlaStatsClose">Statistik minimieren ↑</button>
+        </div>
       </div>
-      <div class="footer-stat admin-stat">
-        <span>Woche</span>
-        <strong id="statWeek">–</strong>
-      </div>
-      <div class="footer-stat admin-stat">
-        <span>Monat</span>
-        <strong id="statMonth">–</strong>
-      </div>
-      <div class="footer-stat admin-stat">
-        <span>Gesamt</span>
-        <strong id="statTotal">–</strong>
-      </div>
-    </div>
+    </details>
   </div>
 
   <main>
@@ -793,7 +813,8 @@ href="https://wa.me/4915147906749?text=Hallo%20👋%0A%0AIch%20habe%20eine%20Ide
   </footer>
 
  
-<script src="assets/js/main.js" defer></script>
+<script src="assets/js/main.js?v=stats-20270102" defer></script>
+  <script src="assets/js/admin-stats.js?v=20270102" defer></script>
   <script src="assets/js/site-share.js?v=social-20261230" defer></script>
 
   <dialog class="project-search-dialog" id="project-search-dialog" aria-labelledby="project-search-title">

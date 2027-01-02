@@ -1,0 +1,119 @@
+document.addEventListener("DOMContentLoaded", () => {
+  const box=document.getElementById("visitorCounter");
+  if(!box||localStorage.getItem("excludeVisitorCount")!=="true")return;
+  const $=id=>document.getElementById(id);
+  const scope=$("dlaStats"), status=$("dlaStatsStatus"), login=$("dlaStatsLogin"), data=$("dlaStatsData");
+  const base="https://qsnlwppbcczjwxwuhbkv.supabase.co";
+  const apiKey=undefined;
+  const storageKey="dla-private-stats-session-v1";
+  let token=null, expires=0, busy=false, detailsDirty=true, generation=0, lastSummary=0,lastDetailRequest=0;
+  try {const saved=JSON.parse(sessionStorage.getItem(storageKey)||"null");if(saved&&saved.expires>Date.now()){token=saved.token;expires=saved.expires;}}catch{}
+  const num=n=>typeof n==="number"&&Number.isFinite(n)?n.toLocaleString("de-DE"):"–";
+  const date=d=>new Date(d+"T12:00:00Z").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+  function clear(){
+    token=null;expires=0;generation++;detailsDirty=true;lastSummary=0;
+    try{sessionStorage.removeItem(storageKey);}catch{}
+    login.hidden=false;data.hidden=true;$("dlaStatsToday").textContent="Anmelden";
+    for(const id of ["statToday","statWeek","statMonth","statTotal","dlaStatsUpdated","dlaStatsCompare","dlaStatsChartDates"])$(id).textContent="–";
+    for(const id of ["dlaStatsChart","dlaStatsRefs","dlaStatsPages","dlaStatsDevices"])$(id).replaceChildren();
+  }
+  async function get(mode,days){
+    if(!token||expires<=Date.now()){clear();throw Error("login");}
+    const q=new URLSearchParams({mode,days:String(days||30)});
+    const r=await fetch(base+"/functions/v1/goatcounter-stats?"+q,{headers:{apikey:apiKey,authorization:"Bearer "+token},cache:"no-store"});
+    if(r.status===401||r.status===403){clear();throw Error("login");}
+    if(!r.ok)throw Error("unavailable");
+    return await r.json();
+  }
+  function showSummary(s){
+    for(const [id,key] of [["statToday","today"],["statWeek","week"],["statMonth","month"],["statTotal","total"]])$(id).textContent=num(s[key]);
+    $("dlaStatsToday").textContent="Heute: "+num(s.today);
+    $("dlaStatsUpdated").textContent="Zahlen aktualisiert: "+new Date(s.updatedAt).toLocaleString("de-DE",{timeZone:"Europe/Berlin"});
+    login.hidden=true;data.hidden=false;status.textContent="";lastSummary=Date.now();
+  }
+  function list(id,rows){
+    const el=$(id);el.replaceChildren();
+    if(!Array.isArray(rows)){el.textContent="Derzeit nicht verfügbar";return;}
+    if(!rows.length){el.textContent="Keine Daten";return;}
+    const ul=document.createElement("ul");
+    for(const row of rows){
+      const li=document.createElement("li"),name=document.createElement("span"),count=document.createElement("strong");
+      name.textContent=row.name;count.textContent=num(row.count);
+      li.append(name,count);ul.append(li);
+    }
+    el.append(ul);
+  }
+  function renderDetails(d,days){
+    const chart=$("dlaStatsChart");chart.replaceChildren();
+    if(!Array.isArray(d.chart)){$("dlaStatsCompare").textContent="Diagramm derzeit nicht verfügbar";$("dlaStatsChartDates").textContent="";}
+    else{
+      const current=d.current, previous=d.previous, delta=previous>0?Math.round((current-previous)/previous*100):null;
+      $("dlaStatsCompare").textContent=num(current)+" Besuche · Vorperiode: "+num(previous)+(delta===null?"":(" · "+(delta>0?"+":"")+delta+" %"));
+      const max=Math.max(1,...d.chart.map(x=>x.count));
+      for(const row of d.chart){
+        const bar=document.createElement("span");
+        const label=date(row.date)+": "+num(row.count);
+        bar.className="dla-chart-bar";bar.title=label;bar.setAttribute("aria-label",label);bar.style.height=(row.count===0?2:Math.max(3,Math.round(row.count/max*100)))+"%";
+        chart.append(bar);
+      }
+      $("dlaStatsChartDates").textContent=date(d.chart[0].date)+" – "+date(d.chart[d.chart.length-1].date)+" · Tagesmaximum: "+num(max===1&&current===0?0:max);
+    }
+    list("dlaStatsRefs",d.refs);list("dlaStatsPages",d.pages);list("dlaStatsDevices",d.devices);
+    detailsDirty=false;
+  }
+  async function refresh(withDetails=false,force=false){
+    if(busy||!token||document.hidden)return;
+    const g=generation;
+    busy=true;
+    try{
+      if(force||Date.now()-lastSummary>55_000){
+        const sum=await get("summary");
+        if(g!==generation)return;
+        showSummary(sum);
+        
+      }
+      if(withDetails&&scope.open&&g===generation&&(detailsDirty||force)){
+        status.textContent="Details werden geladen …";
+        const delay=Math.max(0,1150-(Date.now()-Math.max(lastSummary,lastDetailRequest)));
+        if(delay)await new Promise(r=>setTimeout(r,delay));
+        if(g!==generation||!scope.open)return;
+        const days=Number($("dlaStatsRange").value);
+        lastDetailRequest=Date.now();
+        const d=await get("details",days);
+        if(g!==generation)return;
+        if(days===Number($("dlaStatsRange").value)){
+          renderDetails(d,days);status.textContent="";
+        }
+      }
+    }catch(e){if(e.message==="login")status.textContent="Bitte erneut mit deinem Geschäftskonto anmelden.";else status.textContent="Statistik konnte nicht aktualisiert werden. Bitte erneut versuchen.";}
+    finally{busy=false;if(g===generation&&scope.open&&token&&detailsDirty&&status.textContent==="")refresh(true,false);}
+  }
+  login.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const button=login.querySelector("button");
+    button.disabled=true;status.textContent="Anmeldung läuft …";
+    const email=login.elements.email.value.trim(),password=login.elements.password.value;
+    try{
+      const r=await fetch(base+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:apiKey,"content-type":"application/json"},body:JSON.stringify({email,password}),cache:"no-store"});
+      if(!r.ok)throw Error("login");
+      const result=await r.json();
+      if(typeof result.access_token!=="string"||!Number.isFinite(result.expires_in))throw Error("login");
+      token=result.access_token;expires=Date.now()+result.expires_in*1000-30000;generation++;
+      try{sessionStorage.setItem(storageKey,JSON.stringify({token,expires}));}catch{}
+      await refresh(true,true);
+    }catch{clear();status.textContent="Anmeldung nicht möglich. Prüfe deine Zugangsdaten.";}
+    finally{login.elements.password.value="";button.disabled=false;}
+  });
+  scope.addEventListener("toggle",()=>{if(scope.open&&token)refresh(true,false);});
+  $("dlaStatsRange").addEventListener("change",()=>{detailsDirty=true;$("dlaStatsChart").replaceChildren();$("dlaStatsCompare").textContent="Wird geladen …";for(const id of ["dlaStatsRefs","dlaStatsPages","dlaStatsDevices"])$(id).textContent="Wird geladen …";refresh(true,false);});
+  $("dlaStatsRefresh").addEventListener("click",()=>{detailsDirty=true;refresh(true,true);});
+  $("dlaStatsClose").addEventListener("click",()=>{scope.open=false;scope.querySelector("summary").focus();});
+  $("dlaStatsLogout").addEventListener("click",async()=>{
+    const old=token;clear();scope.open=false;status.textContent="Abgemeldet.";
+    if(old)try{await fetch(base+"/auth/v1/logout?scope=local",{method:"POST",headers:{apikey:apiKey,authorization:"Bearer "+old}});}catch{}
+  });
+  box.hidden=false;
+  if(token)refresh(false,true);
+  window.setInterval(()=>{if(token){if(expires<=Date.now()){clear();status.textContent="Sitzung abgelaufen.";}else refresh(false,false);}},60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token)refresh(scope.open,false);});
+});
