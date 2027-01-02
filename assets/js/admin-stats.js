@@ -6,18 +6,33 @@ document.addEventListener("DOMContentLoaded", () => {
   const base="https://qsnlwppbcczjwxwuhbkv.supabase.co";
   const apiKey=undefined;
   const storageKey="dla-private-stats-session-v1";
-  let token=null, expires=0, busy=false, detailsDirty=true, generation=0, lastSummary=0,lastDetailRequest=0;
+  const calculatorKey="sb-qsnlwppbcczjwxwuhbkv-auth-token", ignoreKey="dla-stat-ignore-calc";
+  let token=null, expires=0, sharedSession=false, busy=false, detailsDirty=true, generation=0, lastSummary=0,lastDetailRequest=0;
   try {const saved=JSON.parse(sessionStorage.getItem(storageKey)||"null");if(saved&&saved.expires>Date.now()){token=saved.token;expires=saved.expires;}}catch{}
+  function calculatorSession(){
+    try{
+      if(sessionStorage.getItem(ignoreKey)==="yes")return null;
+      const s=JSON.parse(localStorage.getItem(calculatorKey)||"null");
+      if(s?.access_token&&typeof s.access_token==="string"&&Number(s.expires_at)*1000>Date.now()+30000)return {token:s.access_token,expires:Number(s.expires_at)*1000-30000};
+    }catch{}
+    return null;
+  }
+  if(!token){const existing=calculatorSession();if(existing){token=existing.token;expires=existing.expires;sharedSession=true;}}
   const num=n=>typeof n==="number"&&Number.isFinite(n)?n.toLocaleString("de-DE"):"–";
   const date=d=>new Date(d+"T12:00:00Z").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
   function clear(){
-    token=null;expires=0;generation++;detailsDirty=true;lastSummary=0;
+    token=null;expires=0;sharedSession=false;generation++;detailsDirty=true;lastSummary=0;
     try{sessionStorage.removeItem(storageKey);}catch{}
     login.hidden=false;data.hidden=true;$("dlaStatsToday").textContent="Anmelden";
     for(const id of ["statToday","statWeek","statMonth","statTotal","dlaStatsUpdated","dlaStatsCompare","dlaStatsChartDates"])$(id).textContent="–";
     for(const id of ["dlaStatsChart","dlaStatsRefs","dlaStatsPages","dlaStatsDevices"])$(id).replaceChildren();
   }
   async function get(mode,days){
+    if(sharedSession){
+      const current=calculatorSession();
+      if(!current){clear();throw Error("login");}
+      token=current.token;expires=current.expires;
+    }
     if(!token||expires<=Date.now()){clear();throw Error("login");}
     const q=new URLSearchParams({mode,days:String(days||30)});
     const r=await fetch(base+"/functions/v1/goatcounter-stats?"+q,{headers:{apikey:apiKey,authorization:"Bearer "+token},cache:"no-store"});
@@ -98,7 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if(!r.ok)throw Error("login");
       const result=await r.json();
       if(typeof result.access_token!=="string"||!Number.isFinite(result.expires_in))throw Error("login");
-      token=result.access_token;expires=Date.now()+result.expires_in*1000-30000;generation++;
+      token=result.access_token;expires=Date.now()+result.expires_in*1000-30000;sharedSession=false;generation++;
       try{sessionStorage.setItem(storageKey,JSON.stringify({token,expires}));}catch{}
       await refresh(true,true);
     }catch{clear();status.textContent="Anmeldung nicht möglich. Prüfe deine Zugangsdaten.";}
@@ -109,11 +124,13 @@ document.addEventListener("DOMContentLoaded", () => {
   $("dlaStatsRefresh").addEventListener("click",()=>{detailsDirty=true;refresh(true,true);});
   $("dlaStatsClose").addEventListener("click",()=>{scope.open=false;scope.querySelector("summary").focus();});
   $("dlaStatsLogout").addEventListener("click",async()=>{
-    const old=token;clear();scope.open=false;status.textContent="Abgemeldet.";
+    const old=sharedSession?null:token;try{sessionStorage.setItem(ignoreKey,"yes");}catch{}clear();scope.open=false;status.textContent="Abgemeldet (Kalkulator bleibt angemeldet).";
     if(old)try{await fetch(base+"/auth/v1/logout?scope=local",{method:"POST",headers:{apikey:apiKey,authorization:"Bearer "+old}});}catch{}
   });
   box.hidden=false;
   if(token)refresh(false,true);
-  window.setInterval(()=>{if(token){if(expires<=Date.now()){clear();status.textContent="Sitzung abgelaufen.";}else refresh(false,false);}},60000);
+  else status.textContent="Melde dich mit deinem Kalkulator-Konto an. Falls du dort bereits angemeldet bist, öffne zuerst den Kalkulator und lade diese Seite neu.";
+  window.addEventListener("storage",e=>{if(e.key===calculatorKey&&sharedSession){if(!calculatorSession()){clear();scope.open=false;status.textContent="Kalkulator-Sitzung beendet.";}else refresh(scope.open,false);}});
+  window.setInterval(()=>{if(token){if(expires<=Date.now()&&!calculatorSession()){clear();status.textContent="Sitzung abgelaufen.";}else refresh(false,false);}},60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&token)refresh(scope.open,false);});
 });
