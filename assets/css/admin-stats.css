@@ -48,3 +48,19 @@
 #dlaCampaignLink{width:100%;box-sizing:border-box}
 .dla-stats-link{color:#ffb347;border:1px solid #9a6f39;border-radius:8px;padding:8px 10px;text-decoration:none}
 @media(max-width:620px){.dla-extra-panel li strong{font-size:.77rem;white-space:normal;max-width:45%;}}
+
+/* Limit only the expanded private dashboard so the sticky card never
+   extends beyond the usable viewport. Keep the summary independently visible. */
+#dlaStats[open] > .dla-stats-inner {
+  max-height: calc(100vh - 154px);
+  max-height: calc(100dvh - 154px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 700px) {
+  #dlaStats[open] > .dla-stats-inner {
+    max-height: calc(100vh - 144px);
+    max-height: calc(100dvh - 144px);
+  }
+}
