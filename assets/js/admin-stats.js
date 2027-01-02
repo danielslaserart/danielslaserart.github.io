@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const $=id=>document.getElementById(id);
   const scope=$("dlaStats"), status=$("dlaStatsStatus"), login=$("dlaStatsLogin"), data=$("dlaStatsData");
   const base="https://qsnlwppbcczjwxwuhbkv.supabase.co";
-  const apiKey=undefined;
+  const apiKey="sb_publishable_R0Y-88wMebNVn580N5DvlQ_1xYezwhU";
   const storageKey="dla-private-stats-session-v1";
   const calculatorKey="sb-qsnlwppbcczjwxwuhbkv-auth-token", ignoreKey="dla-stat-ignore-calc";
   let token=null, expires=0, sharedSession=false, busy=false, detailsDirty=true, generation=0, lastSummary=0,lastDetailRequest=0;
@@ -24,8 +24,8 @@ document.addEventListener("DOMContentLoaded", () => {
     token=null;expires=0;sharedSession=false;generation++;detailsDirty=true;lastSummary=0;
     try{sessionStorage.removeItem(storageKey);}catch{}
     login.hidden=false;data.hidden=true;$("dlaStatsToday").textContent="Anmelden";
-    for(const id of ["statToday","statWeek","statMonth","statTotal","dlaStatsUpdated","dlaStatsCompare","dlaStatsChartDates"])$(id).textContent="–";
-    for(const id of ["dlaStatsChart","dlaStatsRefs","dlaStatsPages","dlaStatsDevices"])$(id).replaceChildren();
+    for(const id of ["statToday","statWeek","statMonth","statTotal","dlaStatsUpdated","dlaStatsCompare","dlaStatsChartDates","dlaStatsDay"])$(id).textContent="–";
+    for(const id of ["dlaStatsChart","dlaStatsRefs","dlaStatsPages","dlaStatsDevices","dlaStatsContacts","dlaStatsProjects","dlaStatsCampaigns"])$(id).replaceChildren();
   }
   async function get(mode,days){
     if(sharedSession){
@@ -58,22 +58,44 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     el.append(ul);
   }
-  function renderDetails(d,days){
-    const chart=$("dlaStatsChart");chart.replaceChildren();
+  async function renderDetails(d,days,g){
+    const chart=$("dlaStatsChart");chart.replaceChildren();$("dlaStatsDay").textContent="Tippe einen Balken an, um den Tag und die genaue Zahl zu sehen.";
     if(!Array.isArray(d.chart)){$("dlaStatsCompare").textContent="Diagramm derzeit nicht verfügbar";$("dlaStatsChartDates").textContent="";}
     else{
       const current=d.current, previous=d.previous, delta=previous>0?Math.round((current-previous)/previous*100):null;
       $("dlaStatsCompare").textContent=num(current)+" Besuche · Vorperiode: "+num(previous)+(delta===null?"":(" · "+(delta>0?"+":"")+delta+" %"));
       const max=Math.max(1,...d.chart.map(x=>x.count));
       for(const row of d.chart){
-        const bar=document.createElement("span");
+        const bar=document.createElement("button");bar.type="button";
         const label=date(row.date)+": "+num(row.count);
-        bar.className="dla-chart-bar";bar.title=label;bar.setAttribute("aria-label",label);bar.style.height=(row.count===0?2:Math.max(3,Math.round(row.count/max*100)))+"%";
+        bar.className="dla-chart-bar";bar.title=label;bar.setAttribute("aria-label",label);bar.setAttribute("aria-pressed","false");bar.addEventListener("click",()=>{chart.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));bar.setAttribute("aria-pressed","true");$("dlaStatsDay").textContent=date(row.date)+" · "+num(row.count)+" Besuche";});bar.style.height=(row.count===0?2:Math.max(3,Math.round(row.count/max*100)))+"%";
         chart.append(bar);
       }
       $("dlaStatsChartDates").textContent=date(d.chart[0].date)+" – "+date(d.chart[d.chart.length-1].date)+" · Tagesmaximum: "+num(max===1&&current===0?0:max);
     }
     list("dlaStatsRefs",d.refs);list("dlaStatsPages",d.pages);list("dlaStatsDevices",d.devices);
+    list("dlaStatsCampaigns",d.campaigns);
+    document.querySelectorAll(".dla-recent-period").forEach(x=>x.textContent=d.recentDay?"Zeitraum: seit "+date(d.recentDay)+" (einschl. heute)":"");
+    if(!d.clicks){list("dlaStatsContacts",null);list("dlaStatsProjects",null);}
+    else {
+      const c=d.clicks.contacts||{};
+      list("dlaStatsContacts",[{name:"WhatsApp",count:c.whatsapp},{name:"E-Mail",count:c.email},{name:"Instagram-Profil",count:c.instagram},{name:"Facebook-Seite",count:c.facebook}]);
+      const rows=Array.isArray(d.clicks.projects)?d.clicks.projects:[];
+      if(!rows.length)list("dlaStatsProjects",[]);
+      else{
+        let names=new Map();
+        try{names=await window.dlaStatProjects?.names()||names;}catch{}
+        if(g!==generation||days!==Number($("dlaStatsRange").value))return;
+        const el=$("dlaStatsProjects");el.replaceChildren();const ul=document.createElement("ul");
+        for(const row of rows){
+          const li=document.createElement("li"),name=document.createElement("span"),count=document.createElement("strong");
+          name.textContent=names.get(row.key)||"Projekt (ältere oder nicht zugeordnete Referenz)";
+          count.textContent="Link "+num(row.open)+" · Bild "+num(row.zoom);
+          li.append(name,count);ul.append(li);
+        }
+        el.append(ul);
+      }
+    }
     detailsDirty=false;
   }
   async function refresh(withDetails=false,force=false){
@@ -97,11 +119,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const d=await get("details",days);
         if(g!==generation)return;
         if(days===Number($("dlaStatsRange").value)){
-          renderDetails(d,days);status.textContent="";
+          await renderDetails(d,days,g);if(g===generation)status.textContent="";
         }
       }
     }catch(e){if(e.message==="login")status.textContent="Bitte erneut mit deinem Geschäftskonto anmelden.";else status.textContent="Statistik konnte nicht aktualisiert werden. Bitte erneut versuchen.";}
-    finally{busy=false;if(g===generation&&scope.open&&token&&detailsDirty&&status.textContent==="")refresh(true,false);}
+    finally{busy=false;if(g===generation&&scope.open&&token&&detailsDirty&&(status.textContent===""||status.textContent==="Details werden geladen …"))refresh(true,false);}
   }
   login.addEventListener("submit",async e=>{
     e.preventDefault();
@@ -120,13 +142,30 @@ document.addEventListener("DOMContentLoaded", () => {
     finally{login.elements.password.value="";button.disabled=false;}
   });
   scope.addEventListener("toggle",()=>{if(scope.open&&token)refresh(true,false);});
-  $("dlaStatsRange").addEventListener("change",()=>{detailsDirty=true;$("dlaStatsChart").replaceChildren();$("dlaStatsCompare").textContent="Wird geladen …";for(const id of ["dlaStatsRefs","dlaStatsPages","dlaStatsDevices"])$(id).textContent="Wird geladen …";refresh(true,false);});
+  $("dlaStatsRange").addEventListener("change",()=>{detailsDirty=true;$("dlaStatsChart").replaceChildren();$("dlaStatsCompare").textContent="Wird geladen …";for(const id of ["dlaStatsRefs","dlaStatsPages","dlaStatsDevices","dlaStatsContacts","dlaStatsProjects","dlaStatsCampaigns"])$(id).textContent="Wird geladen …";refresh(true,false);});
   $("dlaStatsRefresh").addEventListener("click",()=>{detailsDirty=true;refresh(true,true);});
   $("dlaStatsClose").addEventListener("click",()=>{scope.open=false;scope.querySelector("summary").focus();});
   $("dlaStatsLogout").addEventListener("click",async()=>{
     const old=sharedSession?null:token;try{sessionStorage.setItem(ignoreKey,"yes");}catch{}clear();scope.open=false;status.textContent="Abgemeldet (Kalkulator bleibt angemeldet).";
     if(old)try{await fetch(base+"/auth/v1/logout?scope=local",{method:"POST",headers:{apikey:apiKey,authorization:"Bearer "+old}});}catch{}
   });
+  const campaignSelect=$("dlaCampaignSelect"), campaignLink=$("dlaCampaignLink");
+  function updateCampaign(){
+    const campaign=campaignSelect.value;
+    const source=["instagram","facebook"].includes(campaign)?campaign:"qr";
+    const url=new URL("https://danielslaserart.de/");
+    url.searchParams.set("utm_campaign",campaign);
+    url.searchParams.set("utm_source",source);
+    url.searchParams.set("utm_medium",source==="qr"?"offline":"social");
+    campaignLink.value=url.toString();
+    $("dlaCampaignStatus").textContent="";
+  }
+  campaignSelect.addEventListener("change",updateCampaign);
+  $("dlaCampaignCopy").addEventListener("click",async()=>{
+    try{await navigator.clipboard.writeText(campaignLink.value);$("dlaCampaignStatus").textContent="Link kopiert.";}
+    catch{campaignLink.focus();campaignLink.select();$("dlaCampaignStatus").textContent="Link markiert. Du kannst ihn jetzt kopieren.";}
+  });
+  updateCampaign();
   box.hidden=false;
   if(token)refresh(false,true);
   else status.textContent="Melde dich mit deinem Kalkulator-Konto an. Falls du dort bereits angemeldet bist, öffne zuerst den Kalkulator und lade diese Seite neu.";

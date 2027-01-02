@@ -76,7 +76,7 @@
     }
   </style>
   <link rel="stylesheet" href="assets/css/site-navigation.css?v=brand-20270101" />
-  <link rel="stylesheet" href="assets/css/admin-stats.css?v=20270102" />
+  <link rel="stylesheet" href="assets/css/admin-stats.css?v=20270102c" />
 </head>
 
 <body>
@@ -134,6 +134,7 @@
           <h3>Entwicklung</h3>
           <p id="dlaStatsCompare">–</p>
           <div id="dlaStatsChart" class="dla-chart" aria-label="Besuche pro Tag"></div>
+          <p id="dlaStatsDay" role="status" class="dla-selected-day">Tippe einen Balken an, um den Tag und die genaue Zahl zu sehen.</p>
           <p id="dlaStatsChartDates"></p>
           <p class="dla-note">Abgeschlossene Tage bis gestern. Gezählt werden Besuche nach GoatCounters Zählmethode, nicht zwingend einzelne Personen.</p>
           <div class="dla-stats-breakdowns">
@@ -142,6 +143,47 @@
             <section><h3>Bildschirmgrößen</h3><div id="dlaStatsDevices"></div></section>
           </div>
           <p class="dla-note">Nicht übermittelte Quellen können nicht zuverlässig zugeordnet werden.</p>
+          <div class="dla-extra-stats">
+            <details class="dla-extra-panel">
+              <summary>📬 Kontakt- und Profilklicks</summary>
+              <p class="dla-note">Klicks, keine bestätigten Nachrichten oder Anfragen. Erfassung ab 02.01.2027.</p>
+              <p class="dla-recent-period"></p>
+              <div id="dlaStatsContacts">Wird geladen …</div>
+            </details>
+            <details class="dla-extra-panel">
+              <summary>⭐ Beliebteste Projekte</summary>
+              <p class="dla-note">Bewusste Projekt- und Bildklicks, keine bloßen Einblendungen. Erfassung ab 02.01.2027.</p>
+              <p class="dla-recent-period"></p>
+              <div id="dlaStatsProjects">Wird geladen …</div>
+            </details>
+            <details class="dla-extra-panel">
+              <summary>🔗 Werbeerfolg &amp; Kampagnen</summary>
+              <p class="dla-recent-period"></p>
+              <div id="dlaStatsCampaigns">Wird geladen …</div>
+              <p class="dla-note">Neue QR-Codes, Flyer und Links mit eindeutiger Kampagnenkennung versehen; bereits gedruckte oder veröffentlichte Links bleiben unverändert.</p>
+              <label for="dlaCampaignSelect">Werbelink erstellen</label>
+              <div class="dla-stats-controls">
+                <select id="dlaCampaignSelect">
+                  <option value="fensterwerbung">Fensterwerbung (QR)</option>
+                  <option value="flyer">Flyer (QR)</option>
+                  <option value="instagram">Instagram</option>
+                  <option value="facebook">Facebook</option>
+                  <option value="visitenkarte">Visitenkarte (QR)</option>
+                </select>
+                <button type="button" id="dlaCampaignCopy">Link kopieren</button>
+              </div>
+              <input id="dlaCampaignLink" type="url" readonly aria-label="Kampagnenlink">
+              <p id="dlaCampaignStatus" class="dla-note" role="status"></p>
+            </details>
+            <details class="dla-extra-panel">
+              <summary>🔎 Google-Sichtbarkeit</summary>
+              <p class="dla-note">Suchbegriffe, Impressionen, Klicks und durchschnittliche Position. Eine automatische Datenübernahme benötigt einen zusätzlich freigegebenen, lesenden Google-Zugang.</p>
+              <div class="dla-stats-controls">
+                <a class="dla-stats-link" href="https://search.google.com/search-console/performance/search-analytics?resource_id=https%3A%2F%2Fdanielslaserart.de%2F" target="_blank" rel="noopener noreferrer">Google-Suche öffnen</a>
+                <a class="dla-stats-link" href="https://search.google.com/search-console/performance/search-analytics/ai?resource_id=https%3A%2F%2Fdanielslaserart.de%2F" target="_blank" rel="noopener noreferrer">KI-Suche öffnen</a>
+              </div>
+            </details>
+          </div>
           <button type="button" id="dlaStatsClose">Statistik minimieren ↑</button>
         </div>
       </div>
@@ -813,8 +855,9 @@ href="https://wa.me/4915147906749?text=Hallo%20👋%0A%0AIch%20habe%20eine%20Ide
   </footer>
 
  
+<script src="assets/js/stats-events.js?v=20270102" defer></script>
 <script src="assets/js/main.js?v=stats-20270102" defer></script>
-  <script src="assets/js/admin-stats.js?v=20270102b" defer></script>
+  <script src="assets/js/admin-stats.js?v=20270102c" defer></script>
   <script src="assets/js/site-share.js?v=social-20261230" defer></script>
 
   <dialog class="project-search-dialog" id="project-search-dialog" aria-labelledby="project-search-title">
