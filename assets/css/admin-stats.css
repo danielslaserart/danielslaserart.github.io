@@ -33,8 +33,9 @@
 @media(max-width:620px){.dla-stats-breakdowns{grid-template-columns:1fr}.dla-stat-grid>div{padding:6px 4px}.dla-stat-grid strong{font-size:1rem}.dla-stat-grid span{font-size:.75rem}}
 
 #dlaStats .dla-chart{overflow-x:auto;overflow-y:hidden;align-items:flex-end;padding:2px 0}
-#dlaStats .dla-chart-bar{padding:0;border:0;border-radius:3px 3px 0 0;background:#ffb347;min-width:7px;min-height:3px;flex:1 0 7px;cursor:pointer}
-#dlaStats .dla-chart-bar[aria-pressed="true"]{background:#fff0c8;outline:1px solid #fff0c8}
+#dlaStats .dla-chart-bar{padding:0;border:0;border-radius:0;background:transparent;min-width:7px;height:100%;flex:1 0 7px;cursor:pointer;display:flex;align-items:flex-end}
+#dlaStats .dla-chart-bar::before{content:"";display:block;width:100%;height:var(--dla-bar-height,3%);min-height:2px;background:#ffb347;border-radius:3px 3px 0 0}
+#dlaStats .dla-chart-bar[aria-pressed="true"]::before{background:#fff0c8;outline:1px solid #fff0c8}
 #dlaStats .dla-selected-day{color:#ffb347;font-size:.81rem;min-height:1.2em}
 .dla-extra-stats{display:grid;gap:8px;margin:12px 0}
 .dla-extra-panel{border:1px solid #594630;border-radius:9px;padding:8px 10px;min-width:0}

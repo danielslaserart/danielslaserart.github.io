@@ -68,7 +68,7 @@ document.addEventListener("DOMContentLoaded", () => {
       for(const row of d.chart){
         const bar=document.createElement("button");bar.type="button";
         const label=date(row.date)+": "+num(row.count);
-        bar.className="dla-chart-bar";bar.title=label;bar.setAttribute("aria-label",label);bar.setAttribute("aria-pressed","false");bar.addEventListener("click",()=>{chart.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));bar.setAttribute("aria-pressed","true");$("dlaStatsDay").textContent=date(row.date)+" · "+num(row.count)+" Besuche";});bar.style.height=(row.count===0?2:Math.max(3,Math.round(row.count/max*100)))+"%";
+        bar.className="dla-chart-bar";bar.title=label;bar.setAttribute("aria-label",label);bar.setAttribute("aria-pressed","false");bar.addEventListener("click",()=>{chart.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));bar.setAttribute("aria-pressed","true");$("dlaStatsDay").textContent=date(row.date)+" · "+num(row.count)+" Besuche";});bar.style.setProperty("--dla-bar-height",(row.count===0?2:Math.max(3,Math.round(row.count/max*100)))+"%");
         chart.append(bar);
       }
       $("dlaStatsChartDates").textContent=date(d.chart[0].date)+" – "+date(d.chart[d.chart.length-1].date)+" · Tagesmaximum: "+num(max===1&&current===0?0:max);
